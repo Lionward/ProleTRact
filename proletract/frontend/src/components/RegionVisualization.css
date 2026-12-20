@@ -1133,3 +1133,99 @@
     min-width: 120px;
   }
 }
+
+/* Long alleles: collapsed repeat runs and canvas bar view */
+.run-toggle-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0.25rem 0;
+}
+.run-toggle {
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  border-radius: 4px;
+  border: 1px solid rgba(102, 126, 234, 0.5);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.run-toggle:hover { background: rgba(102, 126, 234, 0.15); }
+.sequence-segment.run-block {
+  cursor: pointer;
+  border-style: dashed;
+  font-weight: 700;
+}
+.run-collapse-handle {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0 2px;
+  line-height: 16px;
+  font-size: 0.75rem;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.6);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.bar-view-wrapper.canvas { padding: 3px; }
+.allele-bar-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  pointer-events: none;
+  z-index: 20;
+}
+.bar-view-wrapper.canvas { overflow: visible; }
+/* Ruler ticks placed at measured base positions (no edge pinning) */
+.sequence-scale .scale-marker.measured,
+.sequence-scale .scale-marker.measured:first-child,
+.sequence-scale .scale-marker.measured:last-child {
+  right: auto;
+  transform: translateX(-50%);
+}
+
+/* Compact allele toolbar (replaces the region header, stat cards, legend and mode rows) */
+.alleles-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem;
+  margin: 0 0 0.75rem; padding: 0.5rem 0.25rem; border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+}
+.alleles-title { margin: 0; font-size: 1rem; font-weight: 700; }
+.alleles-stats { display: flex; gap: 0.8rem; font-size: 0.85rem; }
+.alleles-stats strong { font-variant-numeric: tabular-nums; }
+.alleles-stats-unit { opacity: 0.6; }
+.alleles-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; flex: 1 1 auto; }
+.legend-item.compact { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0; background: none; border: none; box-shadow: none; font-size: 0.8rem; }
+.legend-item.compact .legend-color { width: 12px; height: 12px; border-radius: 3px; }
+.legend-item.compact .legend-text { font-family: 'JetBrains Mono', monospace; }
+.view-mode-buttons.compact { margin-left: auto; display: inline-flex; }
+.view-mode-buttons.compact .view-mode-btn { padding: 3px 10px; font-size: 0.78rem; }
+.view-tab-hint { font-weight: 400; opacity: 0.6; font-size: 0.8em; }
+
+/* ---- Compact allele tracks: the sequence is the content, metadata is secondary ---- */
+.sequence-track { padding: 0.5rem 0.75rem; border-radius: 8px; box-shadow: none; }
+.sequence-header { margin-bottom: 0.4rem; padding-bottom: 0.35rem; border-bottom-width: 1px; gap: 0.75rem; flex-wrap: wrap; }
+.sequence-label { font-size: 0.95rem; }
+.sequence-metadata { gap: 0.25rem 0.9rem; }
+.metadata-item { padding: 0; gap: 0.3rem; background: none; border: none; }
+.metadata-label { font-size: 0.68rem; letter-spacing: 0.02em; }
+.metadata-value { font-size: 0.8rem; }
+.sequence-scroll-container { padding: 0.5rem 0.75rem; }
+.sequence-line { margin-bottom: 0.4rem; line-height: 1.5; }
+.sequence-segment { padding: 2px 5px; }
+.sequence-scale { height: 34px; margin-top: 0.25rem; padding-top: 0.25rem; }
+.bar-view-wrapper { height: 44px; }
+.bar-view-container { margin-top: 0.25rem; }
+.run-toggle-row { margin: 0 0 0.25rem; }
+.region-visualization-container > div:first-child { margin-bottom: 0.6rem !important; }
+.region-search-bar-container { margin-bottom: 0; }
+.region-search-bar { padding: 0.35rem 0.75rem; border-radius: 8px; gap: 0.5rem; }
+.region-view-tabs { margin-bottom: 0.6rem; }
+.region-view-tabs { margin-top: 0.25rem; }

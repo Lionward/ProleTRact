@@ -29,6 +29,14 @@ else:
     PACKAGE_DIR = _package_path.parent
 
 
+def _version() -> str:
+    try:
+        from proletract import __version__
+        return __version__
+    except Exception:
+        return "unknown"
+
+
 def find_node():
     """Find Node.js executable"""
     try:
@@ -360,6 +368,50 @@ def start_frontend(port: int = 3000, install_deps: bool = False, use_build: bool
     return process
 
 
+def ensure_frontend_build(install_deps: bool = False) -> Optional[Path]:
+    """The built frontend (frontend/build); runs `npm run build` once if it is missing."""
+    build = FRONTEND_DIR / "build"
+    if (build / "index.html").is_file():
+        return build
+    print("📦 No frontend build found; building it once (npm run build)...")
+    if not (FRONTEND_DIR / "node_modules").exists():
+        if not install_deps:
+            print("❌ Frontend dependencies missing: run with --install-deps (needs Node.js/npm)")
+            return None
+        if not install_frontend_deps():
+            return None
+    env = os.environ.copy()
+    env.setdefault("CI", "false")  # eslint warnings must not fail the build
+    try:
+        subprocess.run(["npm", "run", "build"], cwd=str(FRONTEND_DIR), env=env, check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        print(f"❌ Frontend build failed: {e}")
+        return None
+    return build if (build / "index.html").is_file() else None
+
+
+def index_cohort(folder: str, matrix: Optional[str], workers: int) -> int:
+    """Build the persistent cohort index for a folder (and optionally export the matrix)."""
+    import time
+    os.environ.setdefault("PROLETRACT_COHORT_WORKERS", str(workers))
+    from proletract.backend import main as backend
+    from proletract.backend import cohort_index
+    if workers:
+        backend.COHORT_WORKERS = workers
+    t = time.time()
+    manifest, files, mode, per_locus = backend._cohort_catalog_records(str(Path(folder).resolve()), None)
+    n_rec = sum(len(v) for v in per_locus.values())
+    print(f"Indexed {len(files)} VCFs ({mode}), {len(per_locus)} catalog loci, {n_rec} records "
+          f"in {time.time() - t:.1f}s; manifest: {manifest['path'] or 'none'}")
+    print(f"Index: {cohort_index.stats()}")
+    if matrix:
+        catalog = {e['id']: e for e in backend.load_pathogenic_catalog()}
+        rows = cohort_index.matrix_rows(per_locus, catalog)
+        cohort_index.export_matrix(rows, matrix)
+        print(f"Wrote {len(rows)} rows to {matrix}")
+    return 0
+
+
 def main():
     """Main CLI entry point"""
     import argparse
@@ -369,7 +421,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  proletract                    # Start both servers with default settings
+  proletract                    # Start ProleTRact (uses the bundled web app when Node.js is not set up)
   proletract --backend-only     # Start only the backend server
   proletract --frontend-only    # Start only the frontend server
   proletract --port 8080        # Use custom port for frontend
@@ -377,9 +429,13 @@ Examples:
   proletract --workers 4        # Use 4 CPU workers for parallel processing
   proletract --install-deps     # Install frontend dependencies automatically
   proletract --no-browser        # Don't open browser automatically
+  proletract --single-port      # One process on one port (backend serves the built app)
+  proletract --index-cohort DIR  # Pre-build the cohort index (interpreted catalog loci of every VCF)
+  proletract --index-cohort DIR --export-matrix m.tsv   # ...and write the locus x haplotype matrix
         """
     )
     
+    parser.add_argument("--version", action="version", version=f"ProleTRact {_version()}")
     parser.add_argument(
         "--backend-only",
         action="store_true",
@@ -440,7 +496,27 @@ Examples:
         help="Number of CPU workers for parallel processing (default: 4)"
     )
     
+    parser.add_argument(
+        "--single-port",
+        action="store_true",
+        help="Serve the built frontend from the backend: one process, one port (--backend-port); "
+             "builds the frontend first if needed (requires Node.js only then)"
+    )
+    parser.add_argument(
+        "--index-cohort",
+        metavar="FOLDER",
+        help="Interpret the catalog loci of every VCF in FOLDER, store them in the cohort index and exit"
+    )
+    parser.add_argument(
+        "--export-matrix",
+        metavar="PATH",
+        help="With --index-cohort: write the locus x haplotype matrix (.tsv, or .parquet with pyarrow)"
+    )
+
     args = parser.parse_args()
+
+    if args.index_cohort:
+        sys.exit(index_cohort(args.index_cohort, args.export_matrix, args.workers))
     
     # Check dependencies
     if args.check_deps:
@@ -455,8 +531,23 @@ Examples:
             print("✅ All dependencies are installed")
             sys.exit(0)
     
+    # pip installs ship the built web app: without a frontend development setup (node_modules),
+    # serve it from the backend on one port instead of asking for Node.js.
+    if (not args.single_port and not args.backend_only and not args.frontend_only and not args.install_deps
+            and not (FRONTEND_DIR / "node_modules").exists() and (FRONTEND_DIR / "build" / "index.html").is_file()):
+        print("ℹ️  Using the bundled web app (single port). For frontend development run: proletract --install-deps")
+        args.single_port = True
+        args.no_reload = True
+
+    if args.single_port:
+        build = ensure_frontend_build(args.install_deps)
+        if build is None:
+            sys.exit(1)
+        os.environ["PROLETRACT_SERVE_FRONTEND"] = str(build)
+        args.backend_only = True
+
     # Check dependencies before starting
-    issues = check_dependencies()
+    issues = [] if args.single_port else check_dependencies()
     if issues and not args.install_deps:
         print("⚠️  Some dependencies are missing:")
         for issue in issues:
@@ -526,6 +617,13 @@ Examples:
             else:
                 print("⚠️  Frontend failed to start")
         
+        if args.single_port and processes:
+            url = f"http://{'localhost' if args.host in ('127.0.0.1', '0.0.0.0') else args.host}:{args.backend_port}"
+            print(f"✅ ProleTRact (single port) at {url}")
+            if not args.no_browser:
+                time.sleep(3)
+                webbrowser.open(url)
+
         # Open browser
         if not args.no_browser and not args.backend_only:
             time.sleep(3)  # Wait for servers to be ready

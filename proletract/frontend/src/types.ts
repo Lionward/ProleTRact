@@ -9,6 +9,9 @@ export interface RegionInfo {
   id: string;
   region: string;
   genotype: string;
+  /** Catalog gene when the region is a pathogenic catalog locus. */
+  gene?: string | null;
+  clinical_verdict?: string | null;
 }
 
 export interface FilterResponse {

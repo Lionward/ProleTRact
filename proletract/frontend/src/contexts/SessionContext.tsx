@@ -76,12 +76,14 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     try {
       const storedSessions = localStorage.getItem(STORAGE_KEY);
       if (storedSessions) {
-        setSessions(JSON.parse(storedSessions));
+        const parsed = JSON.parse(storedSessions);
+        if (Array.isArray(parsed)) setSessions(parsed);
       }
 
       const storedCurrent = localStorage.getItem(CURRENT_SESSION_KEY);
       if (storedCurrent) {
-        setCurrentSession(JSON.parse(storedCurrent));
+        const parsed = JSON.parse(storedCurrent);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) setCurrentSession(parsed);
       }
     } catch (error) {
       console.error('Error loading sessions from localStorage:', error);

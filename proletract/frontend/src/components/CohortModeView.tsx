@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import CohortAnalysis from './CohortAnalysis';
+import CohortOutlierScan from './CohortOutlierScan';
+import TrioView from './TrioView';
 import './RegionVisualization.css';
 import './FloatingNavigation.css';
 
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8502';
+import { API_BASE } from '../lib/api';
 
 type AppMode = 'cohort-read' | 'cohort-assembly';
 
@@ -187,6 +189,18 @@ const CohortModeView: React.FC<CohortModeViewProps> = ({
     );
   }
 
+  // Catalog interval -> the cohort's own region string that overlaps it
+  const openCatalogRegion = (catalogRegion: string) => {
+    const m = /^([^:]+):(\d+)-(\d+)/.exec(catalogRegion);
+    if (!m || !onRegionSelect) return;
+    const [c, s0, e0] = [m[1], +m[2], +m[3]];
+    const hit = availableRegions.find(r => {
+      const x = /^([^:]+):(\d+)-(\d+)/.exec(r);
+      return !!x && x[1] === c && +x[2] <= e0 && +x[3] >= s0;
+    });
+    onRegionSelect(hit || catalogRegion);
+  };
+
   return (
     <div className="cohort-mode-view">
       <div className="cohort-mode-header">
@@ -195,6 +209,13 @@ const CohortModeView: React.FC<CohortModeViewProps> = ({
           Analyze tandem repeat regions across all samples in your cohort
         </p>
       </div>
+
+      {cohortFolderPath && (
+        <CohortOutlierScan folderPath={cohortFolderPath} mode={mode} onOpenRegion={openCatalogRegion} />
+      )}
+      {cohortFolderPath && (
+        <TrioView folderPath={cohortFolderPath} mode={mode} onOpenRegion={openCatalogRegion} />
+      )}
 
       {/* Cohort Analysis */}
       {selectedRegion ? (

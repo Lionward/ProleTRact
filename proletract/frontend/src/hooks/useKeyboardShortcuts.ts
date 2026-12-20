@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface KeyboardShortcut {
   key: string;
@@ -6,49 +6,52 @@ export interface KeyboardShortcut {
   shift?: boolean;
   alt?: boolean;
   meta?: boolean;
-  action: () => void;
+  // return false to let the browser handle the key (e.g. Ctrl+F when there is nothing to focus)
+  action: () => void | boolean;
   description: string;
 }
 
 export const useKeyboardShortcuts = (shortcuts: KeyboardShortcut[]) => {
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      // Ignore if user is typing in an input, textarea, or contenteditable
+  // Keep the latest shortcuts in a ref so the listener is registered once,
+  // not on every render (callers rebuild the array each render).
+  const shortcutsRef = useRef(shortcuts);
+  shortcutsRef.current = shortcuts;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Ignore if user is typing in an input, textarea, select or contenteditable
       const target = event.target as HTMLElement;
       if (
         target.tagName === 'INPUT' ||
         target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
         target.isContentEditable
       ) {
         return;
       }
 
-      shortcuts.forEach((shortcut) => {
+      for (const shortcut of shortcutsRef.current) {
         const ctrlMatch = shortcut.ctrl ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey;
         const shiftMatch = shortcut.shift ? event.shiftKey : !event.shiftKey;
         const altMatch = shortcut.alt ? event.altKey : !event.altKey;
         const keyMatch = event.key.toLowerCase() === shortcut.key.toLowerCase();
 
         if (ctrlMatch && shiftMatch && altMatch && keyMatch) {
-          event.preventDefault();
-          shortcut.action();
+          if (shortcut.action() !== false) {
+            event.preventDefault();
+          }
+          break;
         }
-      });
-    },
-    [shortcuts]
-  );
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      }
     };
-  }, [handleKeyDown]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 };
 
 // Common keyboard shortcuts for the app
 export const createAppShortcuts = (handlers: {
-  onSearch?: () => void;
+  onSearch?: () => void | boolean;
   onExport?: () => void;
   onNextRegion?: () => void;
   onPrevRegion?: () => void;

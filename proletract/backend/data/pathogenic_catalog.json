@@ -1,0 +1,4791 @@
+{
+ "source": "STRchive",
+ "source_url": "https://github.com/dashnowlab/STRchive",
+ "source_license": "MIT",
+ "source_version": "9f67c78b15 (2026-12-08)",
+ "built": "2026-12-16",
+ "coordinates": "hg38, BED (0-based start, end exclusive); units = repeat units of the pathogenic motif",
+ "loci": [
+  {
+   "id": "HMNR7_VWA1",
+   "gene": "VWA1",
+   "disease_id": "HMNR7",
+   "disease": "Neuronopathy, distal hereditary motor, autosomal recessive 7",
+   "chrom": "chr1",
+   "gene_strand": "+",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 10,
+   "reference_motif_reference_orientation": [
+    "GGCGCGGAGC"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "AGCGGCGCGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "AGCGGCGCGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 2,
+   "benign_max": 2,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": null,
+   "pathogenic_max": null,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 10.0,
+   "typ_age_onset_min": 1.0,
+   "typ_age_onset_max": 3.0,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "619216"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 1435798,
+   "end": 1435818,
+   "start_t2t": 870158,
+   "end_t2t": 870178,
+   "start_hg19": 1371178,
+   "end_hg19": 1371198
+  },
+  {
+   "id": "SCA37_DAB1",
+   "gene": "DAB1",
+   "disease_id": "SCA37",
+   "disease": "Spinocerebellar ataxia type 37",
+   "chrom": "chr1",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "AAAAT"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TGAAA"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "AAAAA"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 0,
+   "benign_max": 30,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 31,
+   "pathogenic_max": 103,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 15.0,
+   "age_onset_max": 64.0,
+   "typ_age_onset_min": 33.0,
+   "typ_age_onset_max": 53.0,
+   "location_in_gene": "Intron 1 (most isoforms)",
+   "mechanism": "GoF",
+   "evidence": [
+    "Strong"
+   ],
+   "omim": [
+    "615945"
+   ],
+   "genereviews": [
+    "NBK541729"
+   ],
+   "locus_structure": [
+    {
+     "motif": "AAAAT",
+     "count": 7,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "GAAAT",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 57367043,
+   "end": 57367121,
+   "start_t2t": 57245935,
+   "end_t2t": 57245973,
+   "start_hg19": 57832715,
+   "end_hg19": 57832793
+  },
+  {
+   "id": "OPDM5_ABCD3",
+   "gene": "ABCD3",
+   "disease_id": "OPDM5",
+   "disease": "Oculopharyngodistal myopathy type 5",
+   "chrom": "chr1",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 3,
+   "benign_max": 44,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 118,
+   "pathogenic_max": 694,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 10.0,
+   "age_onset_max": 50.0,
+   "typ_age_onset_min": 24.0,
+   "typ_age_onset_max": 30.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": null,
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 94418421,
+   "end": 94418444,
+   "start_t2t": 94266544,
+   "end_t2t": 94266567,
+   "start_hg19": 94883977,
+   "end_hg19": 94884000
+  },
+  {
+   "id": "NIID_NOTCH2NLC",
+   "gene": "NOTCH2NLC",
+   "disease_id": "NIID",
+   "disease": "Neuronal intranuclear inclusion disease, Alzheimer disease and parkinsonism phenotype, Oculopharyngodistal myopathy (OPDM) type 3, hereditary essential tremor type 6",
+   "chrom": "chr1",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [
+    "AGG",
+    "CAG"
+   ],
+   "benign_min": 7,
+   "benign_max": 37,
+   "intermediate_min": 38,
+   "intermediate_max": 65,
+   "pathogenic_min": 66,
+   "pathogenic_max": 517,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 7.0,
+   "age_onset_max": 78.0,
+   "typ_age_onset_min": 30.0,
+   "typ_age_onset_max": 70.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "603472",
+    "619473"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 149390802,
+   "end": 149390842,
+   "start_t2t": 148519695,
+   "end_t2t": 148519738,
+   "start_hg19": 145209323,
+   "end_hg19": 145209354
+  },
+  {
+   "id": "ADTKD_MUC1",
+   "gene": "MUC1",
+   "disease_id": "ADTKD",
+   "disease": "Autosomal dominant tubulointerstitial kidney disease",
+   "chrom": "chr1",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 61,
+   "reference_motif_reference_orientation": [
+    "GGCTNNGGGNGCGGTGGAGCCCGGGGCNGGNCTGNTNTCCGGGGCCGAGGTGACANCNTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCGGGGCCGAGGTGACACCGTGGGCTGGGGGGGGCGGTGGAGCCCGGGGCCGGCCTGGTGT"
+   ],
+   "benign_motif_reference_orientation": [
+    "CCGGGGCCGAGGTGACACCGTGGGCTGGGGGGGCGGTGGAGCCCGGGGCCGGCCTGGTGT"
+   ],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "ACACCAGGCCGGCCCCGGGCTCCACCGCCCCCCCCAGCCCACGGTGTCACCTCGGCCCCGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": null,
+   "pathogenic_max": null,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 16.0,
+   "age_onset_max": 70.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 2",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "174000"
+   ],
+   "genereviews": [
+    "NBK153723"
+   ],
+   "locus_structure": [],
+   "start": 155188505,
+   "end": 155192239,
+   "start_t2t": 154328121,
+   "end_t2t": 154330802,
+   "start_hg19": 155160981,
+   "end_hg19": 155162030
+  },
+  {
+   "id": "NME_NAXE",
+   "gene": "NAXE",
+   "disease_id": "NME",
+   "disease": "NAXE-related mitochondrial encephalopathy",
+   "chrom": "chr1",
+   "gene_strand": "+",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "GGGCC"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCGGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCGGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 2,
+   "benign_max": 7,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 200,
+   "pathogenic_max": 200,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 1.0,
+   "age_onset_max": 1.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "617186"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 156591765,
+   "end": 156591783,
+   "start_t2t": 155728131,
+   "end_t2t": 155728159,
+   "start_hg19": 156561557,
+   "end_hg19": 156561575
+  },
+  {
+   "id": "OPML1_NUTM2B-AS1",
+   "gene": "NUTM2B-AS1",
+   "disease_id": "OPML1",
+   "disease": "Oculopharyngeal myopathy with leukoencephalopathy 1",
+   "chrom": "chr10",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 3,
+   "benign_max": 16,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 161,
+   "pathogenic_max": 700,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 15.0,
+   "age_onset_max": 40.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Exon 1 of lncRNA (noncoding)",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [
+    "618637"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 79826383,
+   "end": 79826404,
+   "start_t2t": 80695718,
+   "end_t2t": 80695748,
+   "start_hg19": 81586139,
+   "end_hg19": 81586160
+  },
+  {
+   "id": "JBS_CBL",
+   "gene": "CBL",
+   "disease_id": "JBS",
+   "disease": "Jacobsen syndrome (FRAX11B fragile site)",
+   "chrom": "chr11",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 5,
+   "benign_max": 79,
+   "intermediate_min": 80,
+   "intermediate_max": 100,
+   "pathogenic_min": 101,
+   "pathogenic_max": 300,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "5' UTR",
+   "mechanism": "Hypermethylation",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "147791"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 119206289,
+   "end": 119206323,
+   "start_t2t": 119226662,
+   "end_t2t": 119226696,
+   "start_hg19": 119076999,
+   "end_hg19": 119077033
+  },
+  {
+   "id": "DRPLA_ATN1",
+   "gene": "ATN1",
+   "disease_id": "DRPLA",
+   "disease": "Dentatorubral-Pallidoluysian Atrophy",
+   "chrom": "chr12",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 6,
+   "benign_max": 35,
+   "intermediate_min": 36,
+   "intermediate_max": 47,
+   "pathogenic_min": 48,
+   "pathogenic_max": 93,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 72.0,
+   "typ_age_onset_min": 20.0,
+   "typ_age_onset_max": 40.0,
+   "location_in_gene": "Coding Exon 5",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "125370"
+   ],
+   "genereviews": [
+    "NBK1491"
+   ],
+   "locus_structure": [],
+   "start": 6936716,
+   "end": 6936775,
+   "start_t2t": 6947903,
+   "end_t2t": 6947941,
+   "start_hg19": 7045879,
+   "end_hg19": 7045938
+  },
+  {
+   "id": "FRA12A_DIP2B",
+   "gene": "DIP2B",
+   "disease_id": "FRA12A",
+   "disease": "Intellectual developmental disorder, FRA12A type",
+   "chrom": "chr12",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 6,
+   "benign_max": 23,
+   "intermediate_min": 139,
+   "intermediate_max": 206,
+   "pathogenic_min": 273,
+   "pathogenic_max": 306,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 3.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF",
+   "evidence": [
+    "Disputed"
+   ],
+   "omim": [
+    "136630"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 50505001,
+   "end": 50505024,
+   "start_t2t": 50468095,
+   "end_t2t": 50468118,
+   "start_hg19": 50898784,
+   "end_hg19": 50898807
+  },
+  {
+   "id": "SCA2_ATXN2",
+   "gene": "ATXN2",
+   "disease_id": "SCA2",
+   "disease": "Spinocerebellar ataxia type 2",
+   "chrom": "chr12",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD",
+    "AR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [
+    "TTG"
+   ],
+   "benign_min": 14,
+   "benign_max": 28,
+   "intermediate_min": 29,
+   "intermediate_max": 34,
+   "pathogenic_min": 35,
+   "pathogenic_max": 500,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 2.0,
+   "age_onset_max": 86.0,
+   "typ_age_onset_min": 30.0,
+   "typ_age_onset_max": 39.0,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "GoF/LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "183090"
+   ],
+   "genereviews": [
+    "NBK1275"
+   ],
+   "locus_structure": [],
+   "start": 111598949,
+   "end": 111599019,
+   "start_t2t": 111575873,
+   "end_t2t": 111575940,
+   "start_hg19": 112036753,
+   "end_hg19": 112036823
+  },
+  {
+   "id": "OPDM4_RILPL1",
+   "gene": "RILPL1",
+   "disease_id": "OPDM4",
+   "disease": "Oculopharyngodistal myopathy type 4",
+   "chrom": "chr12",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCG"
+   ],
+   "interruption_reference_orientation": [
+    "GGT",
+    "CGT",
+    "AGG"
+   ],
+   "benign_min": 6,
+   "benign_max": 16,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 120,
+   "pathogenic_max": 197,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 10.0,
+   "age_onset_max": 30.0,
+   "typ_age_onset_min": 18.0,
+   "typ_age_onset_max": 30.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "GoF",
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [
+    "619790"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 123533720,
+   "end": 123533750,
+   "start_t2t": 123532573,
+   "end_t2t": 123532603,
+   "start_hg19": 124018267,
+   "end_hg19": 124018297
+  },
+  {
+   "id": "SCA_EP400",
+   "gene": "EP400",
+   "disease_id": "SCA",
+   "disease": "Spinocerebellar ataxia",
+   "chrom": "chr12",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [
+    "CAA"
+   ],
+   "benign_min": 19,
+   "benign_max": 39,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 71,
+   "pathogenic_max": 77,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 15.0,
+   "age_onset_max": 43.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Exon 47",
+   "mechanism": "Unknown",
+   "evidence": [
+    "Provisional"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 132062524,
+   "end": 132062611,
+   "start_t2t": 132111361,
+   "end_t2t": 132111451,
+   "start_hg19": 132547069,
+   "end_hg19": 132547156
+  },
+  {
+   "id": "SCA8_ATXN8OS",
+   "gene": "ATXN8OS",
+   "disease_id": "SCA8",
+   "disease": "Spinocerebellar ataxia type 8",
+   "chrom": "chr13",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CTG"
+   ],
+   "interruption_reference_orientation": [
+    "CCG",
+    "ACT",
+    "CCT",
+    "ACC",
+    "CTT"
+   ],
+   "benign_min": 15,
+   "benign_max": 50,
+   "intermediate_min": 50,
+   "intermediate_max": 70,
+   "pathogenic_min": 71,
+   "pathogenic_max": 1300,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 76.0,
+   "typ_age_onset_min": 20.0,
+   "typ_age_onset_max": 49.0,
+   "location_in_gene": "Coding Exon 1, or 3' UTR depending on transcript",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "608768"
+   ],
+   "genereviews": [
+    "NBK1268"
+   ],
+   "locus_structure": [
+    {
+     "motif": "CTA",
+     "count": 10,
+     "type": "flank_repeat"
+    },
+    {
+     "motif": "CTG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 70139383,
+   "end": 70139429,
+   "start_t2t": 69361243,
+   "end_t2t": 69361270,
+   "start_hg19": 70713515,
+   "end_hg19": 70713561
+  },
+  {
+   "id": "HPE5_ZIC2",
+   "gene": "ZIC2",
+   "disease_id": "HPE5",
+   "disease": "Holoprosencephaly-5",
+   "chrom": "chr13",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GCN"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 15,
+   "benign_max": 15,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 25,
+   "pathogenic_max": 25,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": 0.0,
+   "typ_age_onset_max": 0.0,
+   "location_in_gene": "Coding Exon 3",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "609637"
+   ],
+   "genereviews": [
+    "NBK51932"
+   ],
+   "locus_structure": [],
+   "start": 99985448,
+   "end": 99985494,
+   "start_t2t": 99196358,
+   "end_t2t": 99196404,
+   "start_hg19": 100637702,
+   "end_hg19": 100637748
+  },
+  {
+   "id": "SCA27B_FGF14",
+   "gene": "FGF14",
+   "disease_id": "SCA27B",
+   "disease": "Spinocerebellar ataxia 27B",
+   "chrom": "chr13",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GAA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "AAG"
+   ],
+   "benign_motif_reference_orientation": [
+    "AGG",
+    "CAG"
+   ],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CTT"
+   ],
+   "interruption_reference_orientation": [
+    "AGG",
+    "AGAAGG",
+    "AAAGAAGAAG",
+    "AAGAAAAGAAGAAGGAAGAAGG",
+    "AAGAAAAGAAGAAGG",
+    "AAGAAGAAGAAGCAG"
+   ],
+   "benign_min": 8,
+   "benign_max": 179,
+   "intermediate_min": 180,
+   "intermediate_max": 319,
+   "pathogenic_min": 320,
+   "pathogenic_max": 937,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 21.0,
+   "age_onset_max": 87.0,
+   "typ_age_onset_min": 42.0,
+   "typ_age_onset_max": 70.0,
+   "location_in_gene": "Intron 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "620174"
+   ],
+   "genereviews": [
+    "NBK599589"
+   ],
+   "locus_structure": [],
+   "start": 102161574,
+   "end": 102161726,
+   "start_t2t": 101377549,
+   "end_t2t": 101377792,
+   "start_hg19": 102813924,
+   "end_hg19": 102814076
+  },
+  {
+   "id": "OPMD_PABPN1",
+   "gene": "PABPN1",
+   "disease_id": "OPMD",
+   "disease": "Oculopharyngeal muscular dystrophy",
+   "chrom": "chr14",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD",
+    "AR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GCN"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 10,
+   "benign_max": 10,
+   "intermediate_min": 11,
+   "intermediate_max": 11,
+   "pathogenic_min": 12,
+   "pathogenic_max": 18,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 20.0,
+   "age_onset_max": 79.0,
+   "typ_age_onset_min": 40.0,
+   "typ_age_onset_max": 59.0,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "GoF/LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "164300"
+   ],
+   "genereviews": [
+    "NBK1126"
+   ],
+   "locus_structure": [],
+   "start": 23321472,
+   "end": 23321503,
+   "start_t2t": 17522488,
+   "end_t2t": 17522519,
+   "start_hg19": 23790681,
+   "end_hg19": 23790712
+  },
+  {
+   "id": "SCA3_ATXN3",
+   "gene": "ATXN3",
+   "disease_id": "SCA3, MJD",
+   "disease": "Spinocerebellar ataxia type 3/Machado-Joseph disease",
+   "chrom": "chr14",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [
+    "TTG",
+    "AGG"
+   ],
+   "benign_min": 11,
+   "benign_max": 44,
+   "intermediate_min": 45,
+   "intermediate_max": 59,
+   "pathogenic_min": 60,
+   "pathogenic_max": 87,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 3.0,
+   "age_onset_max": 73.0,
+   "typ_age_onset_min": 10.0,
+   "typ_age_onset_max": 49.0,
+   "location_in_gene": "Coding Exon 10",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "109150"
+   ],
+   "genereviews": [
+    "NBK1196"
+   ],
+   "locus_structure": [],
+   "start": 92071010,
+   "end": 92071052,
+   "start_t2t": 86300519,
+   "end_t2t": 86300603,
+   "start_hg19": 92537354,
+   "end_hg19": 92537396
+  },
+  {
+   "id": "ALS_NIPA1",
+   "gene": "NIPA1",
+   "disease_id": "ALS",
+   "disease": "Amyotrophic lateral sclerosis",
+   "chrom": "chr15",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [
+    "CAG",
+    "CTG",
+    "CCG"
+   ],
+   "benign_min": 6,
+   "benign_max": 10,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 11,
+   "pathogenic_max": 56,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 25.0,
+   "age_onset_max": 77.0,
+   "typ_age_onset_min": 44.0,
+   "typ_age_onset_max": 60.0,
+   "location_in_gene": "Coding Exon 1/Intron 1 depending on transcript",
+   "mechanism": null,
+   "evidence": [
+    "Disputed"
+   ],
+   "omim": [
+    "105400"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 22786677,
+   "end": 22786703,
+   "start_t2t": 20458510,
+   "end_t2t": 20458536,
+   "start_hg19": 23086363,
+   "end_hg19": 23086389
+  },
+  {
+   "id": "aFTLD-U_GOLGA8A",
+   "gene": "GOLGA8A",
+   "disease_id": "aFTLD-U",
+   "disease": "Atypical frontotemporal lobar degeneration with ubiquitinated inclusions (aFTLD-U)",
+   "chrom": "chr15",
+   "gene_strand": "-",
+   "inheritance": [],
+   "motif_len": 2,
+   "reference_motif_reference_orientation": [
+    "TTTC"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CT"
+   ],
+   "benign_motif_reference_orientation": [
+    "CCTT",
+    "CCCTCT"
+   ],
+   "unknown_motif_reference_orientation": [
+    "CCCCT"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "AG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 190,
+   "pathogenic_max": 600,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 21.0,
+   "age_onset_max": 72.0,
+   "typ_age_onset_min": 34.0,
+   "typ_age_onset_max": 55.0,
+   "location_in_gene": null,
+   "mechanism": "Unknown",
+   "evidence": [
+    "Provisional"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [
+    {
+     "motif": "CT",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 34419425,
+   "end": 34419451,
+   "start_t2t": 32225152,
+   "end_t2t": 32225178,
+   "start_hg19": 34711626,
+   "end_hg19": 34711652
+  },
+  {
+   "id": "CHNG3_MIR7-2",
+   "gene": "MIR7-2",
+   "disease_id": "CHNG3",
+   "disease": "Nongoitrous congenital hypothyroidism-3",
+   "chrom": "chr15",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 4,
+   "reference_motif_reference_orientation": [
+    "TTTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GTTT"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "AAAC"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 4,
+   "benign_max": 4,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 3,
+   "pathogenic_max": 3,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Non-coding",
+   "mechanism": "GoF",
+   "evidence": [
+    "Strong"
+   ],
+   "omim": [
+    "609893"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 88569433,
+   "end": 88569452,
+   "start_t2t": 86324038,
+   "end_t2t": 86324057,
+   "start_hg19": 89112664,
+   "end_hg19": 89112683
+  },
+  {
+   "id": "CPEO_POLG",
+   "gene": "POLG",
+   "disease_id": "CPEO",
+   "disease": "Progressive external ophthalmoplegia, Parkinson's disease",
+   "chrom": "chr15",
+   "gene_strand": "-",
+   "inheritance": [],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 10,
+   "benign_max": 10,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": null,
+   "pathogenic_max": null,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 23.0,
+   "age_onset_max": 87.0,
+   "typ_age_onset_min": 57.0,
+   "typ_age_onset_max": 59.0,
+   "location_in_gene": "Coding Exon 2",
+   "mechanism": null,
+   "evidence": [
+    "Disputed"
+   ],
+   "omim": [
+    "258450",
+    "157640"
+   ],
+   "genereviews": [],
+   "locus_structure": [
+    {
+     "motif": "GCT",
+     "count": 2,
+     "type": "flank_repeat"
+    },
+    {
+     "motif": "GTT",
+     "count": 1,
+     "type": "flank_repeat"
+    },
+    {
+     "motif": "GCT",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 89333588,
+   "end": 89333629,
+   "start_t2t": 87088411,
+   "end_t2t": 87088452,
+   "start_hg19": 89876819,
+   "end_hg19": 89876860
+  },
+  {
+   "id": "DBQD2_XYLT1",
+   "gene": "XYLT1",
+   "disease_id": "DBQD2, BSS",
+   "disease": "Baratela-Scott Syndrome/Desbuquois dysplasia 2",
+   "chrom": "chr16",
+   "gene_strand": "-",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 0,
+   "benign_max": 20,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 72,
+   "pathogenic_max": 110,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": 0.0,
+   "typ_age_onset_max": 0.0,
+   "location_in_gene": "5' promoter region. Note, it can also be annotated coding or intronic depending on the reference, due to missing sequences in some reference genomes.",
+   "mechanism": "LoF",
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [
+    "615777"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "GCC",
+     "count": 0,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "TCGGCTCGCCGCTGCTCCTCCTCC",
+     "count": 0,
+     "type": "interruption"
+    },
+    {
+     "motif": "GCC",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 17470907,
+   "end": 17470922,
+   "start_t2t": 17477909,
+   "end_t2t": 17478002,
+   "start_hg19": 17564764,
+   "end_hg19": 17564779
+  },
+  {
+   "id": "FAME6_TNRC6A",
+   "gene": "TNRC6A",
+   "disease_id": "FAME6",
+   "disease": "Familial adult myoclonic epilepsy type 6",
+   "chrom": "chr16",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "TTTTA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TTTCA"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "TTTTT"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 1100,
+   "pathogenic_max": 1100,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 23.0,
+   "age_onset_max": 74.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 1/23",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "618074"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "TTTTA",
+     "count": 10,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "TTTCA",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 24613438,
+   "end": 24613532,
+   "start_t2t": 24890366,
+   "end_t2t": 24890430,
+   "start_hg19": 24624759,
+   "end_hg19": 24624853
+  },
+  {
+   "id": "SCA31_BEAN1",
+   "gene": "BEAN1",
+   "disease_id": "SCA31",
+   "disease": "Spinocerebellar ataxia type 31",
+   "chrom": "chr16",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "AATAA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "AATGG",
+    "AATAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "AAAAA",
+    "AAAAC",
+    "AAATG",
+    "AAAAG",
+    "AAGAT",
+    "AAACT",
+    "AACAT",
+    "AATAC",
+    "AAATC",
+    "AATGC"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "AATGG",
+    "AATAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 110,
+   "pathogenic_max": 760,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 8.0,
+   "age_onset_max": 83.0,
+   "typ_age_onset_min": 56.0,
+   "typ_age_onset_max": 62.0,
+   "location_in_gene": "Intron 4/4",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "117210"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 66490396,
+   "end": 66490466,
+   "start_t2t": 72284666,
+   "end_t2t": 72284761,
+   "start_hg19": 66524299,
+   "end_hg19": 66524369
+  },
+  {
+   "id": "SCA51_THAP11",
+   "gene": "THAP11",
+   "disease_id": "SCA51",
+   "disease": "Spinocerebellar ataxia 51",
+   "chrom": "chr16",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [
+    "CAA"
+   ],
+   "benign_min": 20,
+   "benign_max": 38,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 45,
+   "pathogenic_max": 100,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 4.0,
+   "age_onset_max": 51.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "620947"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 67842862,
+   "end": 67842950,
+   "start_t2t": 73638636,
+   "end_t2t": 73638724,
+   "start_hg19": 67876765,
+   "end_hg19": 67876853
+  },
+  {
+   "id": "SCA4_ZFHX3",
+   "gene": "ZFHX3",
+   "disease_id": "SCA4",
+   "disease": "Spinocerebellar ataxia 4",
+   "chrom": "chr16",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 14,
+   "benign_max": 26,
+   "intermediate_min": 27,
+   "intermediate_max": 45,
+   "pathogenic_min": 46,
+   "pathogenic_max": 74,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 12.0,
+   "age_onset_max": 65.0,
+   "typ_age_onset_min": 37.0,
+   "typ_age_onset_max": 56.0,
+   "location_in_gene": "Coding, Last Exon (exon number is transcript dependent)",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "600223"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 72787694,
+   "end": 72787758,
+   "start_t2t": 78605502,
+   "end_t2t": 78605569,
+   "start_hg19": 72821593,
+   "end_hg19": 72821657
+  },
+  {
+   "id": "HDL2_JPH3",
+   "gene": "JPH3",
+   "disease_id": "HDL2",
+   "disease": "Huntington disease-like 2",
+   "chrom": "chr16",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CTG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 6,
+   "benign_max": 28,
+   "intermediate_min": 29,
+   "intermediate_max": 39,
+   "pathogenic_min": 40,
+   "pathogenic_max": 60,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 12.0,
+   "age_onset_max": 66.0,
+   "typ_age_onset_min": 30.0,
+   "typ_age_onset_max": 52.0,
+   "location_in_gene": "Coding Exon 2",
+   "mechanism": "LoF/GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "606438"
+   ],
+   "genereviews": [
+    "NBK1529"
+   ],
+   "locus_structure": [],
+   "start": 87604282,
+   "end": 87604329,
+   "start_t2t": 93675723,
+   "end_t2t": 93675776,
+   "start_hg19": 87637888,
+   "end_hg19": 87637935
+  },
+  {
+   "id": "FAME8_RAI1",
+   "gene": "RAI1",
+   "disease_id": "FAME8",
+   "disease": "Familial adult myoclonic epilepsy type 8",
+   "chrom": "chr17",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "TTTTA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TTTCA"
+   ],
+   "benign_motif_reference_orientation": [
+    "ATTTT"
+   ],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [
+    "GGGGT",
+    "ATGGG"
+   ],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 9,
+   "pathogenic_max": 334,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 7.0,
+   "age_onset_max": 68.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 4",
+   "mechanism": "Unknown",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [
+    {
+     "motif": "TTTTA",
+     "count": 18,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "TTTCA",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 17808358,
+   "end": 17808460,
+   "start_t2t": 17754961,
+   "end_t2t": 17755053,
+   "start_hg19": 17711672,
+   "end_hg19": 17711774
+  },
+  {
+   "id": "RCPS_EIF4A3",
+   "gene": "EIF4A3",
+   "disease_id": "RCPS",
+   "disease": "Richieri-Costa-Pereira syndrome",
+   "chrom": "chr17",
+   "gene_strand": "-",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 20,
+   "reference_motif_reference_orientation": [
+    "CCTCGCTGTGCCGCTGCCGA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GCCGCTGCCGACCTCGCTGT"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "ACAGCGAGGTCGGCAGCGGC"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 1,
+   "benign_max": 12,
+   "intermediate_min": 13,
+   "intermediate_max": 13,
+   "pathogenic_min": 14,
+   "pathogenic_max": 16,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": 0.0,
+   "typ_age_onset_max": 0.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "268305"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 80147009,
+   "end": 80147139,
+   "start_t2t": 81047404,
+   "end_t2t": 81047534,
+   "start_hg19": 78120808,
+   "end_hg19": 78120938
+  },
+  {
+   "id": "CPUM_TYMS",
+   "gene": "TYMS",
+   "disease_id": "CPUM",
+   "disease": "Congenital Progressive Universal Melanosis",
+   "chrom": "chr18",
+   "gene_strand": "-",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 6,
+   "reference_motif_reference_orientation": [
+    "GATGGT"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GATGGT"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "ACCATC"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 42,
+   "benign_max": 172,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 210,
+   "pathogenic_max": 259,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 3",
+   "mechanism": "LoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 666891,
+   "end": 667632,
+   "start_t2t": 821235,
+   "end_t2t": 821905,
+   "start_hg19": 666891,
+   "end_hg19": 667632
+  },
+  {
+   "id": "FECD3_TCF4",
+   "gene": "TCF4",
+   "disease_id": "FECD3",
+   "disease": "Fuchs endothelial corneal dystrophy 3",
+   "chrom": "chr18",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CTG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 10,
+   "benign_max": 39,
+   "intermediate_min": 40,
+   "intermediate_max": 50,
+   "pathogenic_min": 51,
+   "pathogenic_max": 2600,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 32.0,
+   "age_onset_max": 79.0,
+   "typ_age_onset_min": 40.0,
+   "typ_age_onset_max": 59.0,
+   "location_in_gene": "Intron 1",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "613267"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 55586153,
+   "end": 55586229,
+   "start_t2t": 55789233,
+   "end_t2t": 55789288,
+   "start_hg19": 53253384,
+   "end_hg19": 53253460
+  },
+  {
+   "id": "MRUPAV_PLIN4",
+   "gene": "PLIN4",
+   "disease_id": "MRUPAV",
+   "disease": "Myopathy with Rimmed Ubiquitin-Positive Autophagic Vacuolation, PLIN4-Related Myopathy",
+   "chrom": "chr19",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 99,
+   "reference_motif_reference_orientation": [
+    "TGGTGTCCACGCCGGTCTGGATGGTTCCTTTGGCCACATTCATGGCACCAGTCACCCCACTACAGACGGTGTCCTTGGTACCTGTTAGGACAGTCTTAC"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GGCCACATTCATGGCACCAGTCACCCCACTACAGACGGTGTCCTTGGTACCTGTTAGGACAGTCTTACTGGTGTCCACGCCGGTCTGGATGGTTCCTTT"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "AAAGGAACCATCCAGACCGGCGTGGACACCAGTAAGACTGTCCTAACAGGTACCAAGGACACCGTCTGTAGTGGGGTGACTGGTGCCATGAATGTGGCC"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 29,
+   "benign_max": 31,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 37,
+   "pathogenic_max": 50,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 22.0,
+   "age_onset_max": 66.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 3",
+   "mechanism": "GoF",
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [
+    "601846"
+   ],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 4510727,
+   "end": 4513659,
+   "start_t2t": 4494212,
+   "end_t2t": 4497342,
+   "start_hg19": 4510739,
+   "end_hg19": 4513671
+  },
+  {
+   "id": "SCA6_CACNA1A",
+   "gene": "CACNA1A",
+   "disease_id": "SCA6",
+   "disease": "Spinocerebellar ataxia type 6",
+   "chrom": "chr19",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 4,
+   "benign_max": 18,
+   "intermediate_min": 19,
+   "intermediate_max": 20,
+   "pathogenic_min": 21,
+   "pathogenic_max": 33,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 16.0,
+   "age_onset_max": 73.0,
+   "typ_age_onset_min": 43.0,
+   "typ_age_onset_max": 52.0,
+   "location_in_gene": "Coding, Last Exon: 47 or 48",
+   "mechanism": "GoF/LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "183086"
+   ],
+   "genereviews": [
+    "NBK1140"
+   ],
+   "locus_structure": [],
+   "start": 13207858,
+   "end": 13207898,
+   "start_t2t": 13333136,
+   "end_t2t": 13333176,
+   "start_hg19": 13318672,
+   "end_hg19": 13318712
+  },
+  {
+   "id": "OPDM2_GIPC1",
+   "gene": "GIPC1",
+   "disease_id": "OPDM2",
+   "disease": "Oculopharyngodistal myopathy type 2",
+   "chrom": "chr19",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 0,
+   "benign_max": 32,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 73,
+   "pathogenic_max": 164,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 2.0,
+   "age_onset_max": 70.0,
+   "typ_age_onset_min": 20.0,
+   "typ_age_onset_max": 34.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF/GoF?",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "618940"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 14496041,
+   "end": 14496075,
+   "start_t2t": 14622655,
+   "end_t2t": 14622692,
+   "start_hg19": 14606853,
+   "end_hg19": 14606887
+  },
+  {
+   "id": "EDM1-PSACH_COMP",
+   "gene": "COMP",
+   "disease_id": "EDM1, PSACH",
+   "disease": "Multiple epiphyseal dysplasia, Pseudoachondroplasia",
+   "chrom": "chr19",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GTC"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGT"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "ACG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 5,
+   "benign_max": 5,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 6,
+   "pathogenic_max": 7,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 3.0,
+   "age_onset_max": 13.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 13",
+   "mechanism": "LoF/GoF?",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "132400",
+    "177170"
+   ],
+   "genereviews": [
+    "NBK1123",
+    "NBK1487"
+   ],
+   "locus_structure": [],
+   "start": 18786034,
+   "end": 18786050,
+   "start_t2t": 18921630,
+   "end_t2t": 18921645,
+   "start_hg19": 18896844,
+   "end_hg19": 18896860
+  },
+  {
+   "id": "DM1_DMPK",
+   "gene": "DMPK",
+   "disease_id": "DM1",
+   "disease": "Myotonic dystrophy type 1",
+   "chrom": "chr19",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CTG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 5,
+   "benign_max": 34,
+   "intermediate_min": 35,
+   "intermediate_max": 49,
+   "pathogenic_min": 50,
+   "pathogenic_max": 4000,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 74.0,
+   "typ_age_onset_min": 10.0,
+   "typ_age_onset_max": 30.0,
+   "location_in_gene": "3' UTR",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "160900"
+   ],
+   "genereviews": [
+    "NBK1165"
+   ],
+   "locus_structure": [],
+   "start": 45770204,
+   "end": 45770266,
+   "start_t2t": 48597739,
+   "end_t2t": 48597756,
+   "start_hg19": 46273462,
+   "end_hg19": 46273524
+  },
+  {
+   "id": "FAME2_STARD7",
+   "gene": "STARD7",
+   "disease_id": "FAME2",
+   "disease": "Familial adult myoclonic epilepsy 2",
+   "chrom": "chr2",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "AAAAT"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TGAAA"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "AAAAA",
+    "AAAAC",
+    "AAACC",
+    "AAACG",
+    "AAACT",
+    "CAACT",
+    "GAACT",
+    "ACAAT",
+    "AGAAT",
+    "AACAT"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 274,
+   "pathogenic_max": 558,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 4.0,
+   "age_onset_max": 60.0,
+   "typ_age_onset_min": 12.0,
+   "typ_age_onset_max": 30.0,
+   "location_in_gene": "Intron 1",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Strong"
+   ],
+   "omim": [
+    "607876"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "AAATG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    },
+    {
+     "motif": "AAAAT",
+     "count": 11,
+     "type": "internal_repeat"
+    }
+   ],
+   "start": 96197066,
+   "end": 96197124,
+   "start_t2t": 96703674,
+   "end_t2t": 96703732,
+   "start_hg19": 96862804,
+   "end_hg19": 96862862
+  },
+  {
+   "id": "FRA2A_AFF3",
+   "gene": "AFF3",
+   "disease_id": "FRA2A",
+   "disease": "Intellectual disability associated with fragile site FRA2A",
+   "chrom": "chr2",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 3,
+   "benign_max": 20,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 300,
+   "pathogenic_max": 300,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 1.0,
+   "age_onset_max": 7.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 3",
+   "mechanism": "LoF/methylation",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 100104798,
+   "end": 100104824,
+   "start_t2t": 100563685,
+   "end_t2t": 100563738,
+   "start_hg19": 100721260,
+   "end_hg19": 100721286
+  },
+  {
+   "id": "SPD1_HOXD13",
+   "gene": "HOXD13",
+   "disease_id": "SPD1",
+   "disease": "Synpolydactyly 1",
+   "chrom": "chr2",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GCN"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 15,
+   "benign_max": 15,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 22,
+   "pathogenic_max": 23,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "186000"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 176093058,
+   "end": 176093103,
+   "start_t2t": 176581179,
+   "end_t2t": 176581224,
+   "start_hg19": 176957786,
+   "end_hg19": 176957831
+  },
+  {
+   "id": "GDPAG_GLS",
+   "gene": "GLS",
+   "disease_id": "GDPAG",
+   "disease": "Glutaminase deficiency",
+   "chrom": "chr2",
+   "gene_strand": "+",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 5,
+   "benign_max": 38,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 680,
+   "pathogenic_max": 1500,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 2.0,
+   "age_onset_max": 4.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "618412"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 190880872,
+   "end": 190880920,
+   "start_t2t": 191369982,
+   "end_t2t": 191370024,
+   "start_hg19": 191745598,
+   "end_hg19": 191745646
+  },
+  {
+   "id": "SCA36_NOP56",
+   "gene": "NOP56",
+   "disease_id": "SCA36",
+   "disease": "Spinocerebellar ataxia type 36",
+   "chrom": "chr20",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 6,
+   "reference_motif_reference_orientation": [
+    "GGCCTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCTGGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCTGGG"
+   ],
+   "interruption_reference_orientation": [
+    "CTGGG",
+    "CCCTGGG",
+    "CCGGG",
+    "CCTTGG"
+   ],
+   "benign_min": 3,
+   "benign_max": 14,
+   "intermediate_min": 15,
+   "intermediate_max": 649,
+   "pathogenic_min": 650,
+   "pathogenic_max": 2500,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 28.0,
+   "age_onset_max": 67.0,
+   "typ_age_onset_min": 40.0,
+   "typ_age_onset_max": 60.0,
+   "location_in_gene": "Intron 1",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "614153"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "GGCCTG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    },
+    {
+     "motif": "CGCCTG",
+     "count": 3,
+     "type": "flank_repeat"
+    }
+   ],
+   "start": 2652732,
+   "end": 2652757,
+   "start_t2t": 2683189,
+   "end_t2t": 2683230,
+   "start_hg19": 2633378,
+   "end_hg19": 2633403
+  },
+  {
+   "id": "CJD_PRNP",
+   "gene": "PRNP",
+   "disease_id": "CJD",
+   "disease": "Creutzfeldt-Jakob disease and Gerstmann-Straussler-Scheinker syndrome",
+   "chrom": "chr20",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 24,
+   "reference_motif_reference_orientation": [
+    "GGTGGTGGCTGGGGGCAGCCTCAT"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "AGCCTCATGGTGGTGGCTGGGGGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "AGCCTCATGGTGGTGGCTGGGGGC"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 4,
+   "benign_max": 4,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 5,
+   "pathogenic_max": 16,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 31.0,
+   "age_onset_max": 63.0,
+   "typ_age_onset_min": 50.0,
+   "typ_age_onset_max": 60.0,
+   "location_in_gene": "Coding Exon 2",
+   "mechanism": "GoF",
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [
+    "123400",
+    "137440"
+   ],
+   "genereviews": [
+    "NBK1229"
+   ],
+   "locus_structure": [
+    {
+     "motif": "CCTCAGGGCGGTGGTGGCTGGGGGCAG",
+     "count": 1,
+     "type": "flank_repeat"
+    },
+    {
+     "motif": "CCTCATGGTGGTGGCTGGGGGCAG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 4699397,
+   "end": 4699493,
+   "start_t2t": 4738633,
+   "end_t2t": 4738705,
+   "start_hg19": 4680043,
+   "end_hg19": 4680139
+  },
+  {
+   "id": "EPM1_CSTB",
+   "gene": "CSTB",
+   "disease_id": "EPM1",
+   "disease": "Progressive Myoclonic Epilepsy Type 1 (EPM1), a.k.a. Unverricht-Lundborg Disease (ULD)",
+   "chrom": "chr21",
+   "gene_strand": "-",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 12,
+   "reference_motif_reference_orientation": [
+    "CGCGGGGCGGGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGCGGGGCGGGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCCCGCCCCGCG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 2,
+   "benign_max": 3,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 30,
+   "pathogenic_max": 125,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 6.0,
+   "age_onset_max": 18.0,
+   "typ_age_onset_min": 6.0,
+   "typ_age_onset_max": 15.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "254800"
+   ],
+   "genereviews": [
+    "NBK1142"
+   ],
+   "locus_structure": [],
+   "start": 43776442,
+   "end": 43776479,
+   "start_t2t": 42132054,
+   "end_t2t": 42132091,
+   "start_hg19": 45196323,
+   "end_hg19": 45196360
+  },
+  {
+   "id": "TOF_TBX1",
+   "gene": "TBX1",
+   "disease_id": "TOF",
+   "disease": "Tetralogy of Fallot",
+   "chrom": "chr22",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GCN"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 15,
+   "benign_max": 15,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 25,
+   "pathogenic_max": 25,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 9",
+   "mechanism": "LoF/GoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "187500"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 19766762,
+   "end": 19766807,
+   "start_t2t": 20143615,
+   "end_t2t": 20143660,
+   "start_hg19": 19754285,
+   "end_hg19": 19754330
+  },
+  {
+   "id": "EPM_CSNK1E",
+   "gene": "CSNK1E",
+   "disease_id": "EPM, DEE",
+   "disease": "Progressive Myoclonic Epilepsy and Developmental and Epileptic Encephalopathy",
+   "chrom": "chr22",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 0,
+   "benign_max": 48,
+   "intermediate_min": 49,
+   "intermediate_max": 131,
+   "pathogenic_min": 745,
+   "pathogenic_max": 980,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 10.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Exon 1",
+   "mechanism": "Unknown",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [
+    {
+     "motif": "CCG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 38317282,
+   "end": 38317375,
+   "start_t2t": 38781587,
+   "end_t2t": 38781680,
+   "start_hg19": 38713287,
+   "end_hg19": 38713380
+  },
+  {
+   "id": "SCA10_ATXN10",
+   "gene": "ATXN10",
+   "disease_id": "SCA10",
+   "disease": "Spinocerebellar ataxia type 10",
+   "chrom": "chr22",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "ATTCT"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "ATTCT"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "ATTCT"
+   ],
+   "interruption_reference_orientation": [
+    "ATCCT",
+    "ATCCC",
+    "ATTCC",
+    "ATTTCT",
+    "ATATTCT",
+    "ATTCTTCT",
+    "ATTGT",
+    "CTTTT",
+    "ATTTTCT",
+    "ATTCTCT",
+    "CTGTTT",
+    "CTCTT",
+    "ATGCT"
+   ],
+   "benign_min": 10,
+   "benign_max": 32,
+   "intermediate_min": 33,
+   "intermediate_max": 850,
+   "pathogenic_min": 800,
+   "pathogenic_max": 4500,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 11.0,
+   "age_onset_max": 83.0,
+   "typ_age_onset_min": 12.0,
+   "typ_age_onset_max": 48.0,
+   "location_in_gene": "Intron 9",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "603516"
+   ],
+   "genereviews": [
+    "NBK1175"
+   ],
+   "locus_structure": [],
+   "start": 45795354,
+   "end": 45795424,
+   "start_t2t": 46280059,
+   "end_t2t": 46280134,
+   "start_hg19": 46191234,
+   "end_hg19": 46191304
+  },
+  {
+   "id": "SCA7_ATXN7",
+   "gene": "ATXN7",
+   "disease_id": "SCA7",
+   "disease": "Spinocerebellar ataxia type 7",
+   "chrom": "chr3",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 4,
+   "benign_max": 27,
+   "intermediate_min": 28,
+   "intermediate_max": 35,
+   "pathogenic_min": 37,
+   "pathogenic_max": 460,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 92.0,
+   "typ_age_onset_min": 4.0,
+   "typ_age_onset_max": 48.0,
+   "location_in_gene": "Coding Exon 1, 2, or 3 (depending on isoform)",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "164500"
+   ],
+   "genereviews": [
+    "NBK1256"
+   ],
+   "locus_structure": [
+    {
+     "motif": "CAG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    },
+    {
+     "motif": "CCG",
+     "count": 4,
+     "type": "flank_repeat"
+    }
+   ],
+   "start": 63912684,
+   "end": 63912715,
+   "start_t2t": 63956302,
+   "end_t2t": 63956333,
+   "start_hg19": 63898360,
+   "end_hg19": 63898391
+  },
+  {
+   "id": "DM2_CNBP",
+   "gene": "CNBP",
+   "disease_id": "DM2",
+   "disease": "Myotonic dystrophy type 2",
+   "chrom": "chr3",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 4,
+   "reference_motif_reference_orientation": [
+    "CAGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "ACAG"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "CCTG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 11,
+   "benign_max": 26,
+   "intermediate_min": 27,
+   "intermediate_max": 74,
+   "pathogenic_min": 75,
+   "pathogenic_max": 11000,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 73.0,
+   "typ_age_onset_min": 28.0,
+   "typ_age_onset_max": 56.0,
+   "location_in_gene": "Intron 1",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "602668"
+   ],
+   "genereviews": [
+    "NBK1466"
+   ],
+   "locus_structure": [
+    {
+     "motif": "CAGG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    },
+    {
+     "motif": "CAGA",
+     "count": 10,
+     "type": "flank_repeat"
+    },
+    {
+     "motif": "CA",
+     "count": 19,
+     "type": "flank_repeat"
+    }
+   ],
+   "start": 129172576,
+   "end": 129172656,
+   "start_t2t": 131917482,
+   "end_t2t": 131917557,
+   "start_hg19": 128891419,
+   "end_hg19": 128891499
+  },
+  {
+   "id": "BPES_FOXL2",
+   "gene": "FOXL2",
+   "disease_id": "BPES",
+   "disease": "Blepharophimosis, epicanthus inversus, and ptosis",
+   "chrom": "chr3",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD",
+    "AR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 14,
+   "benign_max": 14,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 15,
+   "pathogenic_max": 24,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": 0.0,
+   "typ_age_onset_max": 0.0,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "GoF/LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "110100"
+   ],
+   "genereviews": [
+    "NBK1441"
+   ],
+   "locus_structure": [],
+   "start": 138946019,
+   "end": 138946062,
+   "start_t2t": 141687011,
+   "end_t2t": 141687054,
+   "start_hg19": 138664861,
+   "end_hg19": 138664904
+  },
+  {
+   "id": "FAME4_YEATS2",
+   "gene": "YEATS2",
+   "disease_id": "FAME4",
+   "disease": "Familial adult myoclonic epilepsy 4",
+   "chrom": "chr3",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "TTTTA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TTTCA"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "TTTTT",
+    "ATGTT"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 1000,
+   "pathogenic_max": 1000,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 10.0,
+   "age_onset_max": 33.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 1",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "615127"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "TTTTA",
+     "count": 7,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "TTTCA",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 183712187,
+   "end": 183712226,
+   "start_t2t": 186521667,
+   "end_t2t": 186521706,
+   "start_hg19": 183429975,
+   "end_hg19": 183430014
+  },
+  {
+   "id": "HD_HTT",
+   "gene": "HTT",
+   "disease_id": "HD",
+   "disease": "Huntington disease",
+   "chrom": "chr4",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [
+    "CAA"
+   ],
+   "benign_min": 6,
+   "benign_max": 26,
+   "intermediate_min": 27,
+   "intermediate_max": 35,
+   "pathogenic_min": 36,
+   "pathogenic_max": 250,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 1.0,
+   "age_onset_max": 85.0,
+   "typ_age_onset_min": 35.0,
+   "typ_age_onset_max": 44.0,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "GoF/LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "143100"
+   ],
+   "genereviews": [
+    "NBK1305"
+   ],
+   "locus_structure": [
+    {
+     "motif": "CAG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    },
+    {
+     "motif": "CAACAG",
+     "count": 1,
+     "type": "flank_sequence"
+    },
+    {
+     "motif": "CCG",
+     "count": 9,
+     "type": "flank_repeat"
+    }
+   ],
+   "start": 3074876,
+   "end": 3074933,
+   "start_t2t": 3073603,
+   "end_t2t": 3073687,
+   "start_hg19": 3076603,
+   "end_hg19": 3076660
+  },
+  {
+   "id": "CANVAS_RFC1",
+   "gene": "RFC1",
+   "disease_id": "CANVAS",
+   "disease": "Cerebellar ataxia, neuropathy, and vestibular areflexia syndrome",
+   "chrom": "chr4",
+   "gene_strand": "-",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "AAAAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "AAGGG",
+    "ACAGG",
+    "AAAGG",
+    "CAGGG"
+   ],
+   "benign_motif_reference_orientation": [
+    "AAAAG",
+    "AAAGGG"
+   ],
+   "unknown_motif_reference_orientation": [
+    "AAAAA",
+    "AAAAC",
+    "AACGG",
+    "ACAAG",
+    "AAGGT",
+    "AGGGG",
+    "AAGAG",
+    "AAAAGG",
+    "AAACG",
+    "AACAG",
+    "GAGGT",
+    "ACGGG",
+    "AAAAAG",
+    "CAAGG"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "CCCTT",
+    "CCTGT",
+    "CCTTT",
+    "CCCTG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 0,
+   "benign_max": 11,
+   "intermediate_min": 11,
+   "intermediate_max": 200,
+   "pathogenic_min": 400,
+   "pathogenic_max": 2750,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 19.0,
+   "age_onset_max": 76.0,
+   "typ_age_onset_min": 36.0,
+   "typ_age_onset_max": 52.0,
+   "location_in_gene": "Intron 2",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "614575",
+    "608088"
+   ],
+   "genereviews": [
+    "NBK564656"
+   ],
+   "locus_structure": [
+    {
+     "motif": "AAAAG",
+     "count": 11,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "AAGGG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 39348424,
+   "end": 39348483,
+   "start_t2t": 39318077,
+   "end_t2t": 39318136,
+   "start_hg19": 39350044,
+   "end_hg19": 39350103
+  },
+  {
+   "id": "CCHS_PHOX2B",
+   "gene": "PHOX2B",
+   "disease_id": "CCHS",
+   "disease": "Congenital central hypoventilation syndrome",
+   "chrom": "chr4",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 9,
+   "benign_max": 20,
+   "intermediate_min": 21,
+   "intermediate_max": 25,
+   "pathogenic_min": 26,
+   "pathogenic_max": 33,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 36.0,
+   "typ_age_onset_min": 0.0,
+   "typ_age_onset_max": 2.0,
+   "location_in_gene": "Coding Exon 3",
+   "mechanism": "LoF/GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "209880"
+   ],
+   "genereviews": [
+    "NBK1427"
+   ],
+   "locus_structure": [],
+   "start": 41745972,
+   "end": 41746032,
+   "start_t2t": 41719745,
+   "end_t2t": 41719805,
+   "start_hg19": 41747989,
+   "end_hg19": 41748049
+  },
+  {
+   "id": "FAME7_RAPGEF2",
+   "gene": "RAPGEF2",
+   "disease_id": "FAME7",
+   "disease": "Familial adult myoclonic epilepsy type 7",
+   "chrom": "chr4",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "TTTTA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TTTCA"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "TTTTT",
+    "ATGTT"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 60,
+   "pathogenic_max": 2200,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 18.0,
+   "age_onset_max": 37.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 14",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "618075"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "TTTTA",
+     "count": 17,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "TTTCA",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 159342526,
+   "end": 159342618,
+   "start_t2t": 162693303,
+   "end_t2t": 162693405,
+   "start_hg19": 160263678,
+   "end_hg19": 160263770
+  },
+  {
+   "id": "FAME3_MARCHF6",
+   "gene": "MARCHF6",
+   "disease_id": "FAME3",
+   "disease": "Familial adult myoclonic epilepsy type 3",
+   "chrom": "chr5",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "TTTTA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TTTCA"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "ATGTT",
+    "AGTTT",
+    "GTTTT",
+    "TTTTT"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 650,
+   "pathogenic_max": 1035,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 10.0,
+   "age_onset_max": 50.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 1",
+   "mechanism": "Unknown",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "613608"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "TTTTA",
+     "count": 12,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "TTTCA",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 10356343,
+   "end": 10356411,
+   "start_t2t": 10295525,
+   "end_t2t": 10295593,
+   "start_hg19": 10356455,
+   "end_hg19": 10356523
+  },
+  {
+   "id": "SCA12_PPP2R2B",
+   "gene": "PPP2R2B",
+   "disease_id": "SCA12",
+   "disease": "Spinocerebellar ataxia type 12",
+   "chrom": "chr5",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 6,
+   "benign_max": 32,
+   "intermediate_min": 40,
+   "intermediate_max": 49,
+   "pathogenic_min": 51,
+   "pathogenic_max": 78,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 8.0,
+   "age_onset_max": 68.0,
+   "typ_age_onset_min": 26.0,
+   "typ_age_onset_max": 50.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "GoF",
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [
+    "604326"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 146878727,
+   "end": 146878759,
+   "start_t2t": 147414733,
+   "end_t2t": 147414780,
+   "start_hg19": 146258290,
+   "end_hg19": 146258322
+  },
+  {
+   "id": "OPDM_FAM193B",
+   "gene": "FAM193B",
+   "disease_id": "OPDM",
+   "disease": "Oculopharyngodistal myopathy",
+   "chrom": "chr5",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 0,
+   "benign_max": 50,
+   "intermediate_min": 158,
+   "intermediate_max": 158,
+   "pathogenic_min": 194,
+   "pathogenic_max": 198,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 49.0,
+   "age_onset_max": 51.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "5' UTR",
+   "mechanism": null,
+   "evidence": [
+    "Provisional"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 177554489,
+   "end": 177554531,
+   "start_t2t": 178096748,
+   "end_t2t": 178096792,
+   "start_hg19": 176981490,
+   "end_hg19": 176981532
+  },
+  {
+   "id": "OPDM_TBC1D7",
+   "gene": "TBC1D7",
+   "disease_id": "OPDM",
+   "disease": "Oculopharyngodistal myopathy",
+   "chrom": "chr6",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 0,
+   "benign_max": 60,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 83,
+   "pathogenic_max": 148,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 18.0,
+   "age_onset_max": 59.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "5' UTR",
+   "mechanism": "GoF",
+   "evidence": [
+    "Provisional"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 13328476,
+   "end": 13328603,
+   "start_t2t": 13201716,
+   "end_t2t": 13201843,
+   "start_hg19": 13328708,
+   "end_hg19": 13328835
+  },
+  {
+   "id": "SCA1_ATXN1",
+   "gene": "ATXN1",
+   "disease_id": "SCA1",
+   "disease": "Spinocerebellar ataxia type 1",
+   "chrom": "chr6",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CTG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [
+    "GAT",
+    "TTG"
+   ],
+   "benign_min": 6,
+   "benign_max": 35,
+   "intermediate_min": 36,
+   "intermediate_max": 38,
+   "pathogenic_min": 39,
+   "pathogenic_max": 91,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 3.0,
+   "age_onset_max": 67.0,
+   "typ_age_onset_min": 20.0,
+   "typ_age_onset_max": 39.0,
+   "location_in_gene": "Coding Exon 8",
+   "mechanism": "GoF/LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "164400"
+   ],
+   "genereviews": [
+    "NBK1184"
+   ],
+   "locus_structure": [],
+   "start": 16327633,
+   "end": 16327724,
+   "start_t2t": 16200188,
+   "end_t2t": 16200282,
+   "start_hg19": 16327864,
+   "end_hg19": 16327955
+  },
+  {
+   "id": "CCD_RUNX2",
+   "gene": "RUNX2",
+   "disease_id": "CCD",
+   "disease": "Cleidocranial dysplasia",
+   "chrom": "chr6",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GCN"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 4,
+   "benign_max": 17,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 20,
+   "pathogenic_max": 27,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 3",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "119600"
+   ],
+   "genereviews": [
+    "NBK1513"
+   ],
+   "locus_structure": [
+    {
+     "motif": "CAG",
+     "count": 23,
+     "type": "flank_repeat"
+    },
+    {
+     "motif": "GCN",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 45422750,
+   "end": 45422801,
+   "start_t2t": 45257567,
+   "end_t2t": 45257618,
+   "start_hg19": 45390487,
+   "end_hg19": 45390538
+  },
+  {
+   "id": "SCA17_TBP",
+   "gene": "TBP",
+   "disease_id": "SCA17",
+   "disease": "Spinocerebellar ataxia type 17",
+   "chrom": "chr6",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [
+    "CAA"
+   ],
+   "benign_min": 25,
+   "benign_max": 40,
+   "intermediate_min": 41,
+   "intermediate_max": 48,
+   "pathogenic_min": 49,
+   "pathogenic_max": 66,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 3.0,
+   "age_onset_max": 75.0,
+   "typ_age_onset_min": 19.0,
+   "typ_age_onset_max": 48.0,
+   "location_in_gene": "Coding Exon 3",
+   "mechanism": "LoF/GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "607136"
+   ],
+   "genereviews": [
+    "NBK1438"
+   ],
+   "locus_structure": [],
+   "start": 170561906,
+   "end": 170562017,
+   "start_t2t": 171935458,
+   "end_t2t": 171935569,
+   "start_hg19": 170870994,
+   "end_hg19": 170871105
+  },
+  {
+   "id": "HFG_HOXA13-III",
+   "gene": "HOXA13",
+   "disease_id": "HFG-III",
+   "disease": "Hand-foot-genital syndrome 3",
+   "chrom": "chr7",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 8,
+   "benign_max": 18,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 22,
+   "pathogenic_max": 32,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "140000"
+   ],
+   "genereviews": [
+    "NBK1423"
+   ],
+   "locus_structure": [],
+   "start": 27199678,
+   "end": 27199732,
+   "start_t2t": 27335684,
+   "end_t2t": 27335720,
+   "start_hg19": 27239297,
+   "end_hg19": 27239351
+  },
+  {
+   "id": "HFG_HOXA13-II",
+   "gene": "HOXA13",
+   "disease_id": "HFG-II",
+   "disease": "Hand-foot-genital syndrome 2",
+   "chrom": "chr7",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 12,
+   "benign_max": 12,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 18,
+   "pathogenic_max": 18,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "140000"
+   ],
+   "genereviews": [
+    "NBK1423"
+   ],
+   "locus_structure": [],
+   "start": 27199825,
+   "end": 27199861,
+   "start_t2t": 27335813,
+   "end_t2t": 27335849,
+   "start_hg19": 27239444,
+   "end_hg19": 27239480
+  },
+  {
+   "id": "HFG_HOXA13-I",
+   "gene": "HOXA13",
+   "disease_id": "HFG-I",
+   "disease": "Hand-foot-genital syndrome 1",
+   "chrom": "chr7",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 14,
+   "benign_max": 14,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 22,
+   "pathogenic_max": 22,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "140000"
+   ],
+   "genereviews": [
+    "NBK1423"
+   ],
+   "locus_structure": [],
+   "start": 27199924,
+   "end": 27199966,
+   "start_t2t": 27335912,
+   "end_t2t": 27335954,
+   "start_hg19": 27239543,
+   "end_hg19": 27239585
+  },
+  {
+   "id": "FRA7A_ZNF713",
+   "gene": "ZNF713",
+   "disease_id": "FRA7A",
+   "disease": "Autism spectrum disorder associated with fragile site FRA7A",
+   "chrom": "chr7",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 5,
+   "benign_max": 22,
+   "intermediate_min": 42,
+   "intermediate_max": 85,
+   "pathogenic_min": 450,
+   "pathogenic_max": 450,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 2.0,
+   "age_onset_max": 3.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 55887600,
+   "end": 55887639,
+   "start_t2t": 56047900,
+   "end_t2t": 56047939,
+   "start_hg19": 55955293,
+   "end_hg19": 55955332
+  },
+  {
+   "id": "OPDM1_LRP12",
+   "gene": "LRP12",
+   "disease_id": "OPDM1",
+   "disease": "Oculopharyngodistal myopathy type 1",
+   "chrom": "chr8",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 13,
+   "benign_max": 45,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 50,
+   "pathogenic_max": 289,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 7.0,
+   "age_onset_max": 66.0,
+   "typ_age_onset_min": 31.0,
+   "typ_age_onset_max": 51.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Strong"
+   ],
+   "omim": [
+    "164310"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 104588970,
+   "end": 104588999,
+   "start_t2t": 105716409,
+   "end_t2t": 105716441,
+   "start_hg19": 105601198,
+   "end_hg19": 105601227
+  },
+  {
+   "id": "FAME1_SAMD12",
+   "gene": "SAMD12",
+   "disease_id": "FAME1",
+   "disease": "Familial adult myoclonic epilepsy type 1",
+   "chrom": "chr8",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 5,
+   "reference_motif_reference_orientation": [
+    "TAAAA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "TGAAA"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [
+    "AAAAA",
+    "AAACT",
+    "AACAT",
+    "ACAAT",
+    "ACACT"
+   ],
+   "pathogenic_motif_gene_orientation": [
+    "TTTCA"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 105,
+   "pathogenic_max": 3680,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 8.0,
+   "age_onset_max": 68.0,
+   "typ_age_onset_min": 21.0,
+   "typ_age_onset_max": 39.0,
+   "location_in_gene": "Intron 4/4",
+   "mechanism": "GoF?",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "601068"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "TAAAA",
+     "count": 20,
+     "type": "internal_repeat"
+    },
+    {
+     "motif": "TGAAA",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 118366812,
+   "end": 118366918,
+   "start_t2t": 119495247,
+   "end_t2t": 119495353,
+   "start_hg19": 119379051,
+   "end_hg19": 119379157
+  },
+  {
+   "id": "FTDALS1_C9orf72",
+   "gene": "C9orf72",
+   "disease_id": "FTDALS1",
+   "disease": "Frontotemporal dementia (FTD) and/or amyotrophic lateral sclerosis (ALS)",
+   "chrom": "chr9",
+   "gene_strand": "-",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 6,
+   "reference_motif_reference_orientation": [
+    "GGCCCC"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCCCGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCGGGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 2,
+   "benign_max": 23,
+   "intermediate_min": 24,
+   "intermediate_max": 30,
+   "pathogenic_min": 31,
+   "pathogenic_max": 4088,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 20.0,
+   "age_onset_max": 91.0,
+   "typ_age_onset_min": 50.0,
+   "typ_age_onset_max": 64.0,
+   "location_in_gene": "Intron 1 or 5' UTR depending on transcript",
+   "mechanism": "GoF/LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "105550"
+   ],
+   "genereviews": [
+    "NBK268647"
+   ],
+   "locus_structure": [],
+   "start": 27573484,
+   "end": 27573546,
+   "start_t2t": 27584063,
+   "end_t2t": 27584155,
+   "start_hg19": 27573482,
+   "end_hg19": 27573544
+  },
+  {
+   "id": "FRDA_FXN",
+   "gene": "FXN",
+   "disease_id": "FRDA",
+   "disease": "Friedreich ataxia",
+   "chrom": "chr9",
+   "gene_strand": "+",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GAA"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "AAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "AAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 5,
+   "benign_max": 33,
+   "intermediate_min": 34,
+   "intermediate_max": 55,
+   "pathogenic_min": 56,
+   "pathogenic_max": 1700,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 2.0,
+   "age_onset_max": 80.0,
+   "typ_age_onset_min": 10.0,
+   "typ_age_onset_max": 15.0,
+   "location_in_gene": "Intron 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "229300"
+   ],
+   "genereviews": [
+    "NBK1281"
+   ],
+   "locus_structure": [
+    {
+     "motif": "A",
+     "count": 16,
+     "type": "flank_repeat"
+    },
+    {
+     "motif": "GAA",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 69037286,
+   "end": 69037304,
+   "start_t2t": 81210834,
+   "end_t2t": 81210861,
+   "start_hg19": 71652202,
+   "end_hg19": 71652220
+  },
+  {
+   "id": "HSAN-VIII_PRDM12",
+   "gene": "PRDM12",
+   "disease_id": "HSAN-VIII",
+   "disease": "Hereditary sensory and autonomic neuropathy type VIII",
+   "chrom": "chr9",
+   "gene_strand": "+",
+   "inheritance": [
+    "AR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 7,
+   "benign_max": 14,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 18,
+   "pathogenic_max": 19,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 5",
+   "mechanism": "LoF",
+   "evidence": [
+    "Moderate"
+   ],
+   "omim": [
+    "616488"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 130681605,
+   "end": 130681641,
+   "start_t2t": 142886568,
+   "end_t2t": 142886595,
+   "start_hg19": 133556992,
+   "end_hg19": 133557028
+  },
+  {
+   "id": "MODY8_CEL",
+   "gene": "CEL",
+   "disease_id": "MODY8",
+   "disease": "Maturity-Onset Diabetes of the Young Type 8",
+   "chrom": "chr9",
+   "gene_strand": "+",
+   "inheritance": [
+    "AD"
+   ],
+   "motif_len": 33,
+   "reference_motif_reference_orientation": [
+    "GGCCCCCCCCGTGCCGCCCACGGGTGACTCCGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "ACGGGTGACTCCGGGGCCCCCCCGTGCCGCCC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "ACGGGTGACTCCGGGGCCCCCCCGTGCCGCCC"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": null,
+   "pathogenic_max": null,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 11.0,
+   "age_onset_max": 17.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Exon 11",
+   "mechanism": "GoF",
+   "evidence": [
+    "Provisional"
+   ],
+   "omim": [
+    "609812"
+   ],
+   "genereviews": [],
+   "locus_structure": [
+    {
+     "motif": "GGCCCCCCCGTGCCGCCCACGGGTGACTCCGG",
+     "count": null,
+     "type": "pathogenic_repeat"
+    }
+   ],
+   "start": 133071177,
+   "end": 133071737,
+   "start_t2t": 145285333,
+   "end_t2t": 145285861,
+   "start_hg19": 135946564,
+   "end_hg19": 135947124
+  },
+  {
+   "id": "FRAXG_BCLAF3",
+   "gene": "BCLAF3",
+   "disease_id": "FRAXG",
+   "disease": "Neurodevelopmental disorder associated with fragile site FRAXG",
+   "chrom": "chrX",
+   "gene_strand": "-",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [
+    "CCA"
+   ],
+   "benign_min": 5,
+   "benign_max": 23,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 482,
+   "pathogenic_max": 1238,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 2.9,
+   "age_onset_max": 6.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF",
+   "evidence": [
+    "Provisional"
+   ],
+   "omim": [],
+   "genereviews": [],
+   "locus_structure": [],
+   "start": 19990922,
+   "end": 19990973,
+   "start_t2t": 19573823,
+   "end_t2t": 19573871,
+   "start_hg19": 20009040,
+   "end_hg19": 20009091
+  },
+  {
+   "id": "PRTS_ARX",
+   "gene": "ARX",
+   "disease_id": "PRTS",
+   "disease": "Partington syndrome",
+   "chrom": "chrX",
+   "gene_strand": "-",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 12,
+   "benign_max": 12,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 20,
+   "pathogenic_max": 20,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 4.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 2, aa 144-155",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "309510"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 25013529,
+   "end": 25013565,
+   "start_t2t": 24597766,
+   "end_t2t": 24597802,
+   "start_hg19": 25031646,
+   "end_hg19": 25031682
+  },
+  {
+   "id": "EIEE1_ARX",
+   "gene": "ARX",
+   "disease_id": "EIEE1",
+   "disease": "Early-infantile epileptic encephalopathy",
+   "chrom": "chrX",
+   "gene_strand": "-",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 10,
+   "benign_max": 16,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 17,
+   "pathogenic_max": 27,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 4.0,
+   "typ_age_onset_min": 0.0,
+   "typ_age_onset_max": 0.0,
+   "location_in_gene": "Coding Exon 2, aa 110-115",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "308350",
+    "300419"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 25013649,
+   "end": 25013697,
+   "start_t2t": 24597886,
+   "end_t2t": 24597934,
+   "start_hg19": 25031766,
+   "end_hg19": 25031814
+  },
+  {
+   "id": "DMD_DMD",
+   "gene": "DMD",
+   "disease_id": "DMD",
+   "disease": "Duchenne muscular dystrophy",
+   "chrom": "chrX",
+   "gene_strand": "-",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "TTC"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CTT"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "AAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 16,
+   "benign_max": 33,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 59,
+   "pathogenic_max": 82,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 6.0,
+   "age_onset_max": 7.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Intron 62",
+   "mechanism": "LoF",
+   "evidence": [
+    "Refuted"
+   ],
+   "omim": [
+    "310200"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [
+    {
+     "motif": "TTC",
+     "count": null,
+     "type": "pathogenic_repeat"
+    },
+    {
+     "motif": "T",
+     "count": 8,
+     "type": "flank_repeat"
+    }
+   ],
+   "start": 31284557,
+   "end": 31284605,
+   "start_t2t": 30882677,
+   "end_t2t": 30882743,
+   "start_hg19": 31302674,
+   "end_hg19": 31302722
+  },
+  {
+   "id": "SBMA_AR",
+   "gene": "AR",
+   "disease_id": "SBMA",
+   "disease": "Spinal and bulbar muscular atrophy, Kennedy Disease",
+   "chrom": "chrX",
+   "gene_strand": "+",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CAG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CAG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CAG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 9,
+   "benign_max": 34,
+   "intermediate_min": 36,
+   "intermediate_max": 37,
+   "pathogenic_min": 38,
+   "pathogenic_max": 68,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 8.0,
+   "age_onset_max": 83.0,
+   "typ_age_onset_min": 20.0,
+   "typ_age_onset_max": 49.0,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "313200"
+   ],
+   "genereviews": [
+    "NBK1333"
+   ],
+   "locus_structure": [],
+   "start": 67545316,
+   "end": 67545419,
+   "start_t2t": 65975147,
+   "end_t2t": 65975250,
+   "start_hg19": 66765158,
+   "end_hg19": 66765261
+  },
+  {
+   "id": "XDP_TAF1",
+   "gene": "TAF1",
+   "disease_id": "XDP",
+   "disease": "X-linked dystonia-parkinsonism (XDP) a.k.a. Dystonia 3, torsion, X-linked (DYT3)",
+   "chrom": "chrX",
+   "gene_strand": "+",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 6,
+   "reference_motif_reference_orientation": [
+    "AGAGGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "AGAGGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "AGAGGG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": null,
+   "benign_max": null,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 35,
+   "pathogenic_max": 52,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 12.0,
+   "age_onset_max": 79.0,
+   "typ_age_onset_min": 39.7,
+   "typ_age_onset_max": 39.7,
+   "location_in_gene": "Intron 32",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "314250"
+   ],
+   "genereviews": [
+    "NBK1489"
+   ],
+   "locus_structure": [],
+   "start": 71453054,
+   "end": 71453131,
+   "start_t2t": 69887153,
+   "end_t2t": 69887230,
+   "start_hg19": 70672904,
+   "end_hg19": 70672981
+  },
+  {
+   "id": "VACTERLX_ZIC3",
+   "gene": "ZIC3",
+   "disease_id": "VACTERLX",
+   "disease": "X-linked VACTERL syndrome",
+   "chrom": "chrX",
+   "gene_strand": "+",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "GCN"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 10,
+   "benign_max": 10,
+   "intermediate_min": 11,
+   "intermediate_max": 11,
+   "pathogenic_min": 12,
+   "pathogenic_max": 12,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 0.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "Unknown",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "314390"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 137566826,
+   "end": 137566856,
+   "start_t2t": 135876774,
+   "end_t2t": 135876804,
+   "start_hg19": 136648985,
+   "end_hg19": 136649015
+  },
+  {
+   "id": "XLID_SOX3",
+   "gene": "SOX3",
+   "disease_id": "XLID, PHPX",
+   "disease": "X-linked intellectual developmental disorder with isolated growth hormone deficiency; X-linked panhypopituitarism (PHPX)",
+   "chrom": "chrX",
+   "gene_strand": "-",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "GCN"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "NGC"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "GCN"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 15,
+   "benign_max": 15,
+   "intermediate_min": null,
+   "intermediate_max": null,
+   "pathogenic_min": 22,
+   "pathogenic_max": 26,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 9.0,
+   "typ_age_onset_min": null,
+   "typ_age_onset_max": null,
+   "location_in_gene": "Coding Exon 1",
+   "mechanism": "LoF",
+   "evidence": [
+    "Limited"
+   ],
+   "omim": [
+    "300123",
+    "312000"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 140504316,
+   "end": 140504361,
+   "start_t2t": 138816203,
+   "end_t2t": 138816248,
+   "start_hg19": 139586481,
+   "end_hg19": 139586526
+  },
+  {
+   "id": "FXS_FMR1",
+   "gene": "FMR1",
+   "disease_id": "FXS, FXTAS, POF1",
+   "disease": "Fragile X syndrome (FXS), fragile X-associated tremor/ataxia syndrome (FXTAS), and fragile X-associated primary ovarian insufficiency FXPOI/POF1",
+   "chrom": "chrX",
+   "gene_strand": "+",
+   "inheritance": [
+    "XD"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CGG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CGG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CGG"
+   ],
+   "interruption_reference_orientation": [
+    "AGG",
+    "CTG"
+   ],
+   "benign_min": 5,
+   "benign_max": 44,
+   "intermediate_min": 45,
+   "intermediate_max": 200,
+   "pathogenic_min": 201,
+   "pathogenic_max": 2000,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 0.0,
+   "age_onset_max": 78.0,
+   "typ_age_onset_min": 1.0,
+   "typ_age_onset_max": 65.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF/GoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "300624",
+    "300623",
+    "311360"
+   ],
+   "genereviews": [
+    "NBK1384"
+   ],
+   "locus_structure": [],
+   "start": 147912049,
+   "end": 147912111,
+   "start_t2t": 146176677,
+   "end_t2t": 146176769,
+   "start_hg19": 146993567,
+   "end_hg19": 146993629
+  },
+  {
+   "id": "FRAXE_AFF2",
+   "gene": "AFF2",
+   "disease_id": "FRAXE",
+   "disease": "Intellectual developmental disorder, Fragile X intellectual disability",
+   "chrom": "chrX",
+   "gene_strand": "+",
+   "inheritance": [
+    "XR"
+   ],
+   "motif_len": 3,
+   "reference_motif_reference_orientation": [
+    "CCG"
+   ],
+   "pathogenic_motif_reference_orientation": [
+    "CCG"
+   ],
+   "benign_motif_reference_orientation": [],
+   "unknown_motif_reference_orientation": [],
+   "pathogenic_motif_gene_orientation": [
+    "CCG"
+   ],
+   "interruption_reference_orientation": [],
+   "benign_min": 4,
+   "benign_max": 39,
+   "intermediate_min": 40,
+   "intermediate_max": 200,
+   "pathogenic_min": 201,
+   "pathogenic_max": 2000,
+   "unknown_min": null,
+   "unknown_max": null,
+   "age_onset_min": 1.0,
+   "age_onset_max": 10.0,
+   "typ_age_onset_min": 2.0,
+   "typ_age_onset_max": 10.0,
+   "location_in_gene": "5' UTR",
+   "mechanism": "LoF",
+   "evidence": [
+    "Definitive"
+   ],
+   "omim": [
+    "309548"
+   ],
+   "genereviews": [
+    "NBK535148"
+   ],
+   "locus_structure": [],
+   "start": 148500604,
+   "end": 148500753,
+   "start_t2t": 146765190,
+   "end_t2t": 146765342,
+   "start_hg19": 147582124,
+   "end_hg19": 147582273
+  }
+ ]
+}

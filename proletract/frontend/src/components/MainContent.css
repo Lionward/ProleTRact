@@ -790,3 +790,18 @@ body.resizing .main-content {
 [data-theme="light"] .filter-panel-content .filter-builder {
   background: transparent;
 }
+
+/* ---- Compact chrome: tabs and top bar take ~90px instead of ~200px ---- */
+.top-navbar { padding: 0.5rem 1.5rem; }
+.navbar-brand { gap: 0.6rem; }
+.navbar-title h1 { font-size: 1.2rem; }
+.navbar-subtitle { font-size: 0.72rem; }
+.content-tabs.modern { gap: 0.25rem; margin-bottom: 0.9rem; padding: 0.3rem; border-radius: 10px; box-shadow: none; }
+.tab-button.modern { flex: 0 1 auto; padding: 0.5rem 1.1rem; font-size: 0.9rem; border-radius: 7px; }
+.tab-button.modern:hover { transform: none; }
+.tab-icon { font-size: 0.95rem; }
+.content-wrapper { padding: 1rem 1.5rem 2rem; }
+/* No card around the locus page: its sections are cards already */
+.visualization-area, [data-theme="light"] .visualization-area {
+  padding: 0; background: none; border: none; box-shadow: none; border-radius: 0;
+}

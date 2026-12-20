@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './AnnotationPanel.css';
 
 export interface Annotation {
@@ -26,36 +26,42 @@ const AnnotationPanel: React.FC<AnnotationPanelProps> = ({ region, onAnnotationC
   const [tagInput, setTagInput] = useState('');
   const [availableTags, setAvailableTags] = useState<string[]>([]);
 
+  // Set when the region changes: the save effect then runs once with the
+  // previous region's annotations still in state, and must not write them
+  // under the new region (that duplicated annotations on every navigation).
+  const skipNextSave = useRef(true);
+
+  const readAll = (): Annotation[] => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(a => a && typeof a.region === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+
   // Load annotations from localStorage
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const allAnnotations: Annotation[] = JSON.parse(stored);
-        const regionAnnotations = allAnnotations.filter(a => a.region === region);
-        setAnnotations(regionAnnotations);
-        
-        // Extract all unique tags
-        const allTags = new Set<string>();
-        allAnnotations.forEach(a => a.tags.forEach(tag => allTags.add(tag)));
-        setAvailableTags(Array.from(allTags));
-      }
-    } catch (error) {
-      console.error('Error loading annotations:', error);
-    }
+    skipNextSave.current = true;
+    const allAnnotations = readAll();
+    setAnnotations(allAnnotations.filter(a => a.region === region));
+    const allTags = new Set<string>();
+    allAnnotations.forEach(a => (a.tags || []).forEach(tag => allTags.add(tag)));
+    setAvailableTags(Array.from(allTags));
   }, [region]);
 
   // Save annotations to localStorage
   useEffect(() => {
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      return;
+    }
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      const allAnnotations: Annotation[] = stored ? JSON.parse(stored) : [];
-      const otherAnnotations = allAnnotations.filter(a => a.region !== region);
-      const updated = [...otherAnnotations, ...annotations];
+      const own = annotations.filter(a => a.region === region);
+      const updated = [...readAll().filter(a => a.region !== region), ...own];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      
       if (onAnnotationChange) {
-        onAnnotationChange(annotations);
+        onAnnotationChange(own);
       }
     } catch (error) {
       console.error('Error saving annotations:', error);

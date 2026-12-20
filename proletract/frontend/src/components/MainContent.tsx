@@ -1,7 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import './MainContent.css';
 import RegionVisualization from './RegionVisualization';
-import StatisticsDashboard from './StatisticsDashboard';
+import SampleQC from './SampleQC';
+import PathogenicOverview from './PathogenicOverview';
+import CompareRuns from './CompareRuns';
 import CohortModeView from './CohortModeView';
 import BookmarksPanel from './BookmarksPanel';
 import KeyboardShortcutsHelp from './KeyboardShortcutsHelp';
@@ -26,6 +28,11 @@ interface MainContentProps {
   onRegionSelect?: (region: string) => void;
   onOpenSessionManager?: () => void;
   onClearFilter?: () => void;
+  /** Locus navigation and filters, shown at the top of the Region tab. */
+  regionToolbar?: React.ReactNode;
+  /** ←/→ on the Locus tab */
+  onNextRegion?: () => void;
+  onPrevRegion?: () => void;
   getSessionData?: () => { vcfPath: string; selectedRegion: string; selectedGenotypes: string[]; publicVcfFolder: string; cohortFolder: string; mode: string };
 }
 
@@ -40,9 +47,14 @@ const MainContent: React.FC<MainContentProps> = ({
   onRegionSelect,
   onOpenSessionManager,
   onClearFilter,
+  regionToolbar,
+  onNextRegion,
+  onPrevRegion,
   getSessionData
 }) => {
-  const [activeTab, setActiveTab] = useState<'visualization' | 'statistics'>('visualization');
+  // A geneticist starts from the findings: the overview is the landing tab
+  const [activeTab, setActiveTab] = useState<'visualization' | 'statistics' | 'overview' | 'compare'>('overview');
+  useEffect(() => { if (vcfPath) setActiveTab('overview'); }, [vcfPath]);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const [currentPage, setCurrentPage] = useState<'main' | 'instructions' | 'features'>('main');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -50,11 +62,19 @@ const MainContent: React.FC<MainContentProps> = ({
 
   const shortcuts = createAppShortcuts({
     onSearch: () => {
-      searchInputRef.current?.focus();
+      // Focus the region search box if one is on screen; otherwise keep the
+      // browser's own find (Ctrl+F) instead of swallowing the key.
+      const el = searchInputRef.current
+        ?? document.querySelector<HTMLInputElement>('input[data-region-search]');
+      if (!el) return false;
+      el.focus();
+      el.select();
     },
     onHelp: () => {
       setShowShortcutsHelp(true);
     },
+    onNextRegion: onNextRegion ? () => { if (activeTab === 'visualization') onNextRegion(); } : undefined,
+    onPrevRegion: onPrevRegion ? () => { if (activeTab === 'visualization') onPrevRegion(); } : undefined,
   });
 
   useKeyboardShortcuts(shortcuts);
@@ -255,8 +275,8 @@ const MainContent: React.FC<MainContentProps> = ({
                     </div>
                     <div className="feature-card">
                       <span className="feature-icon">📊</span>
-                      <h3>Statistics Dashboard</h3>
-                      <p>Comprehensive statistics and insights</p>
+                      <h3>Sample QC</h3>
+                      <p>Call rate, read support, sex check and the largest changes against the reference</p>
                     </div>
                   </div>
                 </div>
@@ -279,29 +299,66 @@ const MainContent: React.FC<MainContentProps> = ({
             {/* Modern Tabs */}
             <div className="content-tabs modern">
               <button
-                className={`tab-button modern ${activeTab === 'statistics' ? 'active' : ''}`}
-                onClick={() => setActiveTab('statistics')}
+                className={`tab-button modern ${activeTab === 'overview' ? 'active' : ''}`}
+                onClick={() => setActiveTab('overview')}
+                title="Every pathogenic catalog locus for this sample, worst first"
               >
-                <span className="tab-icon">📊</span>
-                <span className="tab-label">Statistics</span>
-                {activeTab === 'statistics' && <div className="tab-indicator"></div>}
+                <span className="tab-icon">🧬</span>
+                <span className="tab-label">Overview</span>
+                {activeTab === 'overview' && <div className="tab-indicator"></div>}
               </button>
               <button
                 className={`tab-button modern ${activeTab === 'visualization' ? 'active' : ''}`}
                 onClick={() => setActiveTab('visualization')}
+                title="Alleles, interpretation and population at one locus"
               >
                 <span className="tab-icon">🔬</span>
-                <span className="tab-label">Region Analysis</span>
+                <span className="tab-label">Locus</span>
                 {activeTab === 'visualization' && <div className="tab-indicator"></div>}
+              </button>
+              <button
+                className={`tab-button modern ${activeTab === 'statistics' ? 'active' : ''}`}
+                onClick={() => setActiveTab('statistics')}
+                title="Is this run trustworthy? Call rate, read support, sex check, changes against the reference"
+              >
+                <span className="tab-icon">📊</span>
+                <span className="tab-label">Sample QC</span>
+                {activeTab === 'statistics' && <div className="tab-indicator"></div>}
+              </button>
+              <button
+                className={`tab-button modern ${activeTab === 'compare' ? 'active' : ''}`}
+                onClick={() => setActiveTab('compare')}
+                title="Compare this VCF with another run of the same sample"
+              >
+                <span className="tab-icon">⇄</span>
+                <span className="tab-label">Compare Runs</span>
+                {activeTab === 'compare' && <div className="tab-indicator"></div>}
               </button>
             </div>
 
             {/* Tab Content - Keep both mounted but hide inactive ones */}
             <div className={`tab-content ${activeTab === 'statistics' ? 'tab-active' : 'tab-hidden'}`}>
-              <StatisticsDashboard vcfPath={vcfPath} />
+              <SampleQC vcfPath={vcfPath}
+                onOpenRegion={onRegionSelect ? (r) => { onRegionSelect(r); setActiveTab('visualization'); } : undefined} />
+            </div>
+
+            <div className={`tab-content ${activeTab === 'overview' ? 'tab-active' : 'tab-hidden'}`}>
+              <PathogenicOverview
+                vcfPath={vcfPath}
+                active={activeTab === 'overview'}
+                onOpenRegion={onRegionSelect ? (r) => { onRegionSelect(r); setActiveTab('visualization'); } : undefined}
+              />
+            </div>
+
+            <div className={`tab-content ${activeTab === 'compare' ? 'tab-active' : 'tab-hidden'}`}>
+              <CompareRuns
+                vcfPath={vcfPath}
+                onOpenRegion={onRegionSelect ? (r) => { onRegionSelect(r); setActiveTab('visualization'); } : undefined}
+              />
             </div>
 
             <div className={`tab-content ${activeTab === 'visualization' ? 'tab-active' : 'tab-hidden'}`}>
+              {activeTab === 'visualization' && regionToolbar}
               {selectedRegion ? (
                 <div className="visualization-area">
                   <RegionVisualization 
@@ -329,7 +386,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     <>
                       <div className="empty-state-icon">🗺️</div>
                       <h3>No region selected</h3>
-                      <p>Please select a region from the navigation below to view its visualization.</p>
+                      <p>Pick a locus in the bar above, search for a gene, or open one from the Overview.</p>
                     </>
                   )}
                 </div>

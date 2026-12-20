@@ -3,6 +3,21 @@ import { FilterResponse } from '../types';
 import { RegionSearchBar } from './RegionVisualization';
 import FileBrowser from './FileBrowser';
 import './Sidebar.css';
+import { usePopulationCoverage } from '../lib/populationCoverage';
+
+/** One line under the population header: how much of the sample it covers. */
+const PopulationCoverageLine: React.FC<{ folder: string; vcfPath: string }> = ({ folder, vcfPath }) => {
+  const { coverage, loading } = usePopulationCoverage(folder, vcfPath);
+  if (loading) return <div className="pop-coverage-line">Checking coverage…</div>;
+  if (!coverage) return null;
+  const none = coverage.shared_count === 0;
+  return (
+    <div className={`pop-coverage-line ${none ? 'none' : ''}`}
+      title={`${coverage.population_files} files, ${coverage.population_loci} loci in the population`}>
+      {none ? '⚠ ' : ''}{coverage.population_files} files · covers {coverage.shared_count} of your {coverage.sample_loci} loci
+    </div>
+  );
+};
 
 // Sidebar component with resizable functionality
 
@@ -16,7 +31,8 @@ interface SidebarProps {
   onLoadVCF: () => void;
   publicVcfFolder: string;
   setPublicVcfFolder: (path: string) => void;
-  onLoadPublicVCF: () => void;
+  /** Validate and activate a population folder; resolves true on success. */
+  onLoadPublicVCF: (folder: string) => Promise<boolean> | void;
   cohortFolder: string;
   setCohortFolder: (path: string) => void;
   onLoadCohortFolder: () => void;
@@ -63,12 +79,20 @@ const Sidebar: React.FC<SidebarProps> = ({
   const [populationExpanded, setPopulationExpanded] = useState(true);
   const [showVcfBrowser, setShowVcfBrowser] = useState(false);
   const [showPublicFolderBrowser, setShowPublicFolderBrowser] = useState(false);
+  // Typed path; the active population folder changes only after a successful load
+  const [populationDraft, setPopulationDraft] = useState(publicVcfFolder);
+  useEffect(() => { setPopulationDraft(publicVcfFolder); }, [publicVcfFolder]);
+  const loadPopulation = async () => {
+    const ok = await onLoadPublicVCF(populationDraft.trim());
+    if (ok) setPopulationExpanded(false);
+  };
   const [showCohortFolderBrowser, setShowCohortFolderBrowser] = useState(false);
   
   // Resizable sidebar state
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = localStorage.getItem('sidebar-width');
-    return saved ? parseInt(saved, 10) : 320;
+    const n = saved ? parseInt(saved, 10) : NaN;
+    return Number.isFinite(n) && n >= 200 && n <= 1200 ? n : 320;
   });
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -80,11 +104,6 @@ const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [availableGenotypes.length, vcfPath]);
 
-  useEffect(() => {
-    if (publicVcfFolder) {
-      setPopulationExpanded(false);
-    }
-  }, [publicVcfFolder]);
 
   // Save sidebar width to localStorage and update CSS variable
   useEffect(() => {
@@ -275,6 +294,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                       </div>
                       <span className="accordion-arrow">{populationExpanded ? '▼' : '▶'}</span>
                     </div>
+                    {publicVcfFolder && vcfPath && <PopulationCoverageLine folder={publicVcfFolder} vcfPath={vcfPath} />}
                     {populationExpanded && (
                       <div className="file-accordion-content">
                         <div className="input-group">
@@ -284,8 +304,9 @@ const Sidebar: React.FC<SidebarProps> = ({
                           <div className="input-with-browse">
                             <input
                               type="text"
-                              value={publicVcfFolder}
-                              onChange={(e) => setPublicVcfFolder(e.target.value)}
+                              value={populationDraft}
+                              onChange={(e) => setPopulationDraft(e.target.value)}
+                              onKeyDown={(e) => { if (e.key === 'Enter' && populationDraft.trim()) loadPopulation(); }}
                               placeholder="/path/to/population/folder"
                               title="Path to folder containing population VCF files. Sample names will be extracted from VCF headers."
                               className="modern-input"
@@ -305,12 +326,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                         <button
                           className="btn btn-secondary btn-modern"
-                          onClick={onLoadPublicVCF}
-                          disabled={loading || !publicVcfFolder}
+                          onClick={loadPopulation}
+                          disabled={loading || !populationDraft.trim() || populationDraft.trim() === publicVcfFolder}
                         >
                           {loading ? <span className="spinner" /> : null}
-                          <span>Load Population Data</span>
+                          <span>{publicVcfFolder && populationDraft.trim() === publicVcfFolder ? 'Population data loaded' : 'Load Population Data'}</span>
                         </button>
+                        {publicVcfFolder && (
+                          <button className="btn btn-secondary btn-modern" style={{ marginTop: '0.4rem' }}
+                            onClick={() => { setPublicVcfFolder(''); setPopulationDraft(''); }}
+                            title="Stop comparing with the population folder">
+                            <span>Clear population data</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -364,7 +392,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                         <button
                           className="btn btn-primary btn-modern"
-                          onClick={onLoadCohortFolder}
+                          onClick={() => onLoadCohortFolder()}
                           disabled={loading || !cohortFolder}
                         >
                           {loading ? <span className="spinner" /> : null}
@@ -487,7 +515,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       <FileBrowser
         isOpen={showPublicFolderBrowser}
         onClose={() => setShowPublicFolderBrowser(false)}
-        onSelect={(path) => { setPublicVcfFolder(path); setShowPublicFolderBrowser(false); }}
+        onSelect={(path) => { setPopulationDraft(path); setShowPublicFolderBrowser(false); }}
         mode="folder"
         initialPath={publicVcfFolder || ''}
         title="Select Population Folder"

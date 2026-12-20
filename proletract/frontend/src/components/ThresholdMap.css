@@ -1,0 +1,26 @@
+.threshold-map {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
+}
+.threshold-map-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; align-items: flex-start; }
+.threshold-map-title { font-weight: 700; font-size: 0.95rem; }
+.threshold-map-sub { font-size: 0.78rem; opacity: 0.7; }
+.threshold-map-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; font-size: 0.78rem; }
+.threshold-map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+.threshold-map-plot { position: relative; }
+.tm-zone { fill: rgba(239, 68, 68, 0.06); }
+.tm-axis { stroke: rgba(148, 163, 184, 0.7); stroke-width: 1; }
+.tm-grid { stroke: rgba(148, 163, 184, 0.25); stroke-width: 1; }
+.tm-threshold { stroke: #EF4444; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.tm-tick { font-size: 11px; text-anchor: middle; fill: currentColor; opacity: 0.7; }
+.tm-label { font-size: 11px; font-weight: 700; text-anchor: middle; fill: currentColor; }
+.tm-dot { stroke: var(--bg-card, #fff); stroke-width: 1.5; }
+[data-theme="dark"] .tm-dot { stroke: #1e2030; }
+.tm-tooltip {
+  position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; z-index: 5;
+  padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; line-height: 1.35; white-space: nowrap;
+  background: rgba(15, 23, 42, 0.92); color: #f8fafc;
+}
+.tm-leader { fill: none; stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }

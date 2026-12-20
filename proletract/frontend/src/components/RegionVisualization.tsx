@@ -1,33 +1,19 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import axios from 'axios';
 import './RegionVisualization.css';
 import PopulationComparison from './PopulationComparison';
 import PathogenicityPanel from './PathogenicityPanel';
+import MethylationPanel from './MethylationPanel';
 import AnnotationPanel from './AnnotationPanel';
 import RegionInfoCard from './RegionInfoCard';
+import { TRRecord, isLowQual, AlleleMethylation } from '../lib/trRecord';
+import { shortMotif, Interpretation, AlleleInterpretation, CATEGORY_COLOR, CATEGORY_LABEL, VERDICT_COLOR, VERDICT_LABEL, isNotable } from '../lib/interpretation';
+import { motifColorMap as buildMotifColorMap } from '../lib/motifColors';
 
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8502';
+import { API_BASE } from '../lib/api';
+import { LONG_ALLELE_BP, Block, buildSegments, collapseRuns, markersFor, parseMotifRange } from '../lib/trackLayout';
+import AlleleBarCanvas from './AlleleBarCanvas';
 
-interface Record {
-  chr: string;
-  pos: number;
-  stop: number;
-  motifs: string[];
-  motif_ids_h1: string[];
-  motif_ids_h2: string[];
-  motif_ids_ref: string[];
-  ref_CN: number | null;
-  CN_H1: string | null;
-  CN_H2: string | null;
-  spans: string[];
-  ref_allele: string;
-  alt_allele1: string;
-  alt_allele2: string;
-  gt: string;
-  supported_reads_h1: number;
-  supported_reads_h2: number;
-  id: string;
-}
 
 interface RegionVisualizationProps {
   region: string;
@@ -42,18 +28,13 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
   publicVcfFolder,
   onRegionSelect
 }) => {
-  const [record, setRecord] = useState<Record | null>(null);
+  const [record, setRecord] = useState<TRRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [availableRegions, setAvailableRegions] = useState<string[]>([]);
   const [activeViewTab, setActiveViewTab] = useState<'sequence' | 'population'>('sequence');
-  const [pathogenicInfo, setPathogenicInfo] = useState<{ 
-    pathogenic_threshold?: number;
-    gene?: string;
-    disease?: string;
-    inheritance?: string;
-  } | null>(null);
+  const [interpretation, setInterpretation] = useState<Interpretation | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('sequence');
   const scrollPositionRef = useRef<number>(0);
 
@@ -97,89 +78,42 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
 
     // save where we are scrolled to before switching regions
     const savedScrollPosition = scrollPositionRef.current || (window.scrollY || document.documentElement.scrollTop);
+    // Ignore responses of regions the user already navigated away from
+    const controller = new AbortController();
 
     const fetchRegionData = async () => {
       setLoading(true);
       setError(null);
       try {
         const response = await axios.get(`${API_BASE}/api/vcf/region/${encodeURIComponent(region)}`, {
-          params: { vcf_path: vcfPath }
+          params: { vcf_path: vcfPath },
+          signal: controller.signal,
         });
+        if (controller.signal.aborted) return;
         setRecord(response.data.record);
+        setInterpretation(response.data.interpretation || null);
       } catch (err: any) {
+        if (axios.isCancel(err) || controller.signal.aborted) return;
         setError(err.response?.data?.detail || 'Failed to load region data');
         setRecord(null);
+        setInterpretation(null);
       } finally {
-        setLoading(false);
-        // restore scroll position - try a few times since the DOM might not be ready yet
-        const restoreScroll = () => {
-          window.scrollTo({
-            top: savedScrollPosition,
-            behavior: 'auto'
-          });
-        };
-        // try right away
-        restoreScroll();
-        // try again after the next frame
-        requestAnimationFrame(restoreScroll);
-        // and once more after a tiny delay just in case
-        setTimeout(restoreScroll, 10);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          // restore scroll position - try a few times since the DOM might not be ready yet
+          const restoreScroll = () => {
+            window.scrollTo({ top: savedScrollPosition, behavior: 'auto' });
+          };
+          restoreScroll();
+          requestAnimationFrame(restoreScroll);
+          setTimeout(restoreScroll, 10);
+        }
       }
     };
 
     fetchRegionData();
+    return () => controller.abort();
   }, [region, vcfPath]);
-
-  // Fetch pathogenic info for the region
-  useEffect(() => {
-    const fetchPathogenicInfo = async () => {
-      if (!region || !record) {
-        setPathogenicInfo(null);
-        return;
-      }
-      
-      // Parse region to get chr, start, end
-      const regionMatch = region.match(/^([^:]+):(\d+)-(\d+)$/);
-      if (!regionMatch) {
-        setPathogenicInfo(null);
-        return;
-      }
-      
-      const [, chr, startStr, endStr] = regionMatch;
-      const start = parseInt(startStr, 10);
-      const end = parseInt(endStr, 10);
-      
-      try {
-        const response = await axios.get(`${API_BASE}/api/pathogenic/check`, {
-          params: {
-            chr: chr,
-            start: start,
-            end: end
-          }
-        });
-        
-        if (response.data.pathogenic) {
-          const threshold = response.data.pathogenic_threshold;
-          setPathogenicInfo({ 
-            pathogenic_threshold: threshold !== undefined && threshold !== null ? threshold : undefined,
-            gene: response.data.gene || undefined,
-            disease: response.data.disease || undefined,
-            inheritance: response.data.inheritance || undefined
-          });
-        } else {
-          setPathogenicInfo(null);
-        }
-      } catch (err: any) {
-        // Silently fail if endpoint doesn't exist yet
-        if (err.response?.status !== 404) {
-          console.error('Error checking pathogenicity:', err);
-        }
-        setPathogenicInfo(null);
-      }
-    };
-    
-    fetchPathogenicInfo();
-  }, [region, record]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -211,7 +145,6 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
           setSearchQuery('');
         } else {
           // Show error or message that no gene found
-          console.log(`No regions found for gene: ${trimmedQuery}`);
         }
       } catch (err) {
         console.error('Error searching by gene:', err);
@@ -219,14 +152,6 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
     }
   };
 
-  // Extract current alleles from record
-  const currentAlleles = useMemo(() => {
-    if (!record) return [];
-    const alleles: string[] = [];
-    if (record.alt_allele1) alleles.push(record.alt_allele1);
-    if (record.alt_allele2) alleles.push(record.alt_allele2);
-    return alleles;
-  }, [record]);
 
   if (loading) {
     return <div className="loading-message">Loading region data...</div>;
@@ -253,6 +178,17 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
     );
   }
 
+  const panelProps = {
+    interpretation,
+    sequences: interpretationSequences(record),
+    alleleLabels: interpretation && interpretation.alleles.length === 1 ? ['Allele'] : ['Allele 1', 'Allele 2'],
+    chr: record.chr,
+    trStart: record.tr_start,
+    trEnd: record.tr_end,
+    region,
+    showTitle: false,
+  };
+
   return (
     <div className="region-visualization-container">
       <div style={{ marginBottom: '1rem' }}>
@@ -265,61 +201,105 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
         />
       </div>
       
-      {/* Tabs for Sequence View and Population Comparison */}
-      <div className="region-view-tabs">
+      <RegionInfoCard
+        chr={record.chr}
+        pos={record.pos}
+        stop={record.stop}
+        region={region}
+        gene={interpretation?.gene}
+        disease={interpretation?.disease}
+        inheritance={interpretation?.inheritance}
+        verdictLabel={interpretation ? VERDICT_LABEL[interpretation.verdict] || interpretation.verdict : undefined}
+        verdictColor={interpretation ? VERDICT_COLOR[interpretation.verdict] : undefined}
+        genotype={record.hemizygous && record.gt.includes('/') ? record.gt.split('/')[0] : record.gt}
+        detail={<>
+          {record.id !== region && <>ID {record.id} · </>}
+          {record.tr_start !== undefined && record.tr_end !== undefined && (
+            <span title="Repeat interval without the anchor base (1-based, inclusive)">repeat {record.chr}:{record.tr_start}-{record.tr_end} · </span>
+          )}
+          {record.tt_version && <>TandemTwister {record.tt_version}</>}
+        </>}
+        badges={<>
+          {isLowQual(record) && <span className="deleted-badge" title="FILTER=LOWQUAL in the VCF">LOWQUAL</span>}
+          {record.hemizygous && <span className="deleted-badge" style={{ background: '#6366F1' }} title="Male sample, chrX/chrY outside the pseudo-autosomal regions: one allele">Hemizygous</span>}
+          {record.phased && <span className="deleted-badge" style={{ background: '#0EA5E9' }} title="Phased genotype (|)">Phased</span>}
+          {interpretation?.methylation?.alleles.some(a => a.status === 'hyper') && (
+            <span className="deleted-badge" style={{ background: '#7C3AED' }}
+              title={`Hypermethylated allele: ${interpretation.methylation.alleles.filter(a => a.status === 'hyper').map(a => `${a.label} ${Math.round((a.mean_5mC || 0) * 100)}%`).join(', ')}`}>5mC ↑</span>
+          )}
+          {interpretation?.methylation?.allele_specific && (
+            <span className="deleted-badge" style={{ background: '#D97706' }} title="The two alleles differ in CpG methylation">Allele-specific 5mC</span>
+          )}
+        </>}
+      />
+
+      {/* Sample alleles vs the population folder */}
+      <div className="region-view-tabs" role="tablist">
         <button
+          role="tab"
+          aria-selected={activeViewTab === 'sequence'}
           className={`view-tab-button ${activeViewTab === 'sequence' ? 'active' : ''}`}
           onClick={() => setActiveViewTab('sequence')}
         >
-          🔬 Sequence View
+          Alleles &amp; interpretation
         </button>
         <button
+          role="tab"
+          aria-selected={activeViewTab === 'population'}
           className={`view-tab-button ${activeViewTab === 'population' ? 'active' : ''}`}
           onClick={() => setActiveViewTab('population')}
+          title={publicVcfFolder ? 'Compare with the loaded population folder' : 'Load population data in the sidebar first'}
         >
-          🌐 Allele vs Population
+          Population{!publicVcfFolder && <span className="view-tab-hint"> · not loaded</span>}
         </button>
       </div>
 
       {/* Keep all tabs mounted but hidden - prevents recalculation on tab switch */}
       <div className={`view-tab-content ${activeViewTab === 'sequence' ? 'tab-active' : 'tab-hidden'}`}>
-        <RegionInfoCard
-          chr={record.chr}
-          pos={record.pos}
-          stop={record.stop}
-          region={region}
-        />
-        <PathogenicityPanel
-          chr={record.chr}
-          pos={record.pos}
-          stop={record.stop}
-          region={region}
+        {/* Verdict first, then the alleles, then the supporting detail */}
+        <PathogenicityPanel {...panelProps} part="summary" />
+        {interpretation?.methylation && (
+          <MethylationPanel
+            methylation={interpretation.methylation}
+            gene={interpretation.gene}
+            chr={record.chr}
+            trStart={record.tr_start}
+            trEnd={record.tr_end}
+            pathogenicMin={interpretation.ranges?.pathogenic_min}
+            populationFolder={publicVcfFolder}
+          />
+        )}
+        <RegionDisplay
           record={record}
-        />
-        <AnnotationPanel region={region} />
-        <RegionDisplay 
-          record={record} 
-          pathogenicThreshold={pathogenicInfo?.pathogenic_threshold}
+          interpretation={interpretation}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
         />
+        <PathogenicityPanel {...panelProps} part="details" />
+        <AnnotationPanel region={region} />
       </div>
 
       <div className={`view-tab-content ${activeViewTab === 'population' ? 'tab-active' : 'tab-hidden'}`}>
-        <RegionInfoCard
-          chr={record.chr}
-          pos={record.pos}
-          stop={record.stop}
-          region={region}
-        />
         <PopulationComparison 
           record={record} 
           region={region}
           publicVcfFolder={publicVcfFolder}
+          interpretation={interpretation}
+          vcfPath={vcfPath}
+          onRegionSelect={onRegionSelect}
         />
       </div>
     </div>
   );
+};
+
+/** Allele sequences in the order of interpretation.alleles (h1, then h2 unless haploid/hemizygous). */
+const interpretationSequences = (r: TRRecord): Array<string | null> => {
+  const single = (r.ploidy ?? 2) === 1 || !!r.hemizygous;
+  const seq = (missing: boolean | undefined, s: string) => (missing || !s || s === '.' ? null : s);
+  const out = [seq(r.missing_h1, r.alt_allele1)];
+  if (!single) out.push(seq(r.missing_h2, r.alt_allele2));
+  return out;
 };
 
 interface RegionSearchBarProps {
@@ -514,6 +494,7 @@ const RegionSearchBar: React.FC<RegionSearchBarProps> = ({
         <div className="search-icon">🔍</div>
         <input
           ref={inputRef}
+          data-region-search
           type="text"
           className="search-input"
           value={value}
@@ -562,60 +543,6 @@ const RegionSearchBar: React.FC<RegionSearchBarProps> = ({
   );
 };
 
-// Color palette matching ProleTRact
-const getColorPalette = (numColors: number): string[] => {
-  const primaryPalette = [
-    '#667eea', '#764ba2', '#4fd1c7', '#68d391',
-    '#f6ad55', '#fc8181', '#f093fb', '#f6e05e'
-  ];
-  const secondaryPalette = [
-    '#5a67d8', '#6b46c1', '#38a169', '#dd6b20',
-    '#e53e3e', '#d53f8c', '#d69e2e', '#319795'
-  ];
-  const combined = [...primaryPalette, ...secondaryPalette];
-  
-  const goldenRatio = 0.618033988749895;
-  const colors = [...combined];
-  for (let i = combined.length; i < numColors; i++) {
-    const hue = (i * goldenRatio) % 1;
-    const saturation = 0.6 + 0.2 * (i % 3) / 3;
-    const value = 0.7 + 0.2 * ((i + 1) % 2);
-    const rgb = hsvToRgb(hue, saturation, value);
-    const hex = `#${rgb[0].toString(16).padStart(2, '0')}${rgb[1].toString(16).padStart(2, '0')}${rgb[2].toString(16).padStart(2, '0')}`;
-    colors.push(hex);
-  }
-  
-  return colors.slice(0, numColors);
-};
-
-const hsvToRgb = (h: number, s: number, v: number): [number, number, number] => {
-  const i = Math.floor(h * 6);
-  const f = h * 6 - i;
-  const p = v * (1 - s);
-  const q = v * (1 - f * s);
-  const t = v * (1 - (1 - f) * s);
-  
-  switch (i % 6) {
-    case 0: return [Math.round(v * 255), Math.round(t * 255), Math.round(p * 255)];
-    case 1: return [Math.round(q * 255), Math.round(v * 255), Math.round(p * 255)];
-    case 2: return [Math.round(p * 255), Math.round(v * 255), Math.round(t * 255)];
-    case 3: return [Math.round(p * 255), Math.round(q * 255), Math.round(v * 255)];
-    case 4: return [Math.round(t * 255), Math.round(p * 255), Math.round(v * 255)];
-    default: return [Math.round(v * 255), Math.round(p * 255), Math.round(q * 255)];
-  }
-};
-
-const parseMotifRange = (spans: string): Array<[number, number]> => {
-  if (!spans) return [];
-  const pattern = /\((\d+)-(\d+)\)/g;
-  const ranges: Array<[number, number]> = [];
-  let match;
-  while ((match = pattern.exec(spans)) !== null) {
-    ranges.push([parseInt(match[1]) - 1, parseInt(match[2]) - 1]);
-  }
-  return ranges;
-};
-
 const calculateMotifCoverage = (sequence: string, spans: string): number => {
   if (!sequence || !spans) return 0;
   const ranges = parseMotifRange(spans);
@@ -635,6 +562,8 @@ interface SequenceMetadata {
   motifCoverage: number;
   motifCount: number;
   supportingReads?: number;
+  readsCombined?: boolean; // homozygous call: DP counts the reads of the whole locus
+  methylation?: AlleleMethylation | null;
 }
 
 type ViewMode = 'sequence' | 'bar';
@@ -648,9 +577,11 @@ interface SequenceTrackProps {
   motifColors: { [key: number]: string };
   motifNames: string[];
   isReference?: boolean;
-  isPathogenic?: boolean;
-  hasPathogenicThreshold?: boolean; // Whether a pathogenic threshold is defined for this region
+  /** Allele category from the interpretation engine (drives the frame colour). */
+  interp?: AlleleInterpretation | null;
   viewMode?: ViewMode; // 'sequence' or 'bar'
+  /** Bar view: length (bp) that spans the full width, shared by all tracks. */
+  axisLength?: number;
 }
 
 const SequenceTrack: React.FC<SequenceTrackProps> = ({
@@ -662,14 +593,67 @@ const SequenceTrack: React.FC<SequenceTrackProps> = ({
   motifColors,
   motifNames,
   isReference = false,
-  isPathogenic = false,
-  hasPathogenicThreshold = false,
-  viewMode = 'sequence'
+  interp = null,
+  viewMode = 'sequence',
+  axisLength,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sequenceRef = useRef<HTMLDivElement>(null);
-  
-  if (!sequence || sequence === '.' || sequence === '') {
+  const hasSequence = !!sequence && sequence !== '.';
+  const sequenceLength = hasSequence ? sequence.length : 0;
+  const isLong = sequenceLength > LONG_ALLELE_BP;
+
+  const segments = useMemo(
+    () => (hasSequence ? buildSegments(sequenceLength, spans, motifIds) : []),
+    [hasSequence, sequenceLength, spans, motifIds]);
+  const blocks = useMemo(() => collapseRuns(segments), [segments]);
+  const hasRuns = blocks.some(b => b.kind === 'run');
+
+  // Long alleles start with repeat runs collapsed into (MOTIF)n blocks
+  const [collapsed, setCollapsed] = useState(isLong);
+  const [expandedRuns, setExpandedRuns] = useState<Set<number>>(new Set());
+  useEffect(() => { setCollapsed(isLong); setExpandedRuns(new Set()); }, [isLong, spans]);
+
+  const uniqueMarkers = markersFor(sequenceLength);
+  // Ruler positions measured from the rendered segments (padding and collapsed blocks included)
+  const [markerPx, setMarkerPx] = useState<number[] | null>(null);
+  useLayoutEffect(() => {
+    if (viewMode !== 'sequence' || !sequenceRef.current) return;
+    const line = sequenceRef.current;
+    const els = Array.from(line.querySelectorAll<HTMLElement>('[data-start]'));
+    if (!els.length) { setMarkerPx(null); return; }
+    const spansPx = els.map(el => {
+      const cs = window.getComputedStyle(el);
+      const padL = parseFloat(cs.paddingLeft) || 0;
+      const padR = parseFloat(cs.paddingRight) || 0;
+      return {
+        start: Number(el.dataset.start), end: Number(el.dataset.end),
+        left: el.offsetLeft + el.clientLeft + padL, width: Math.max(el.clientWidth - padL - padR, 0),
+      };
+    });
+    const last = spansPx[spansPx.length - 1];
+    const px = uniqueMarkers.map(pos => {
+      if (pos > last.end) return last.left + last.width;
+      const hit = spansPx.find(sp => pos >= sp.start && pos <= sp.end) || spansPx[0];
+      return hit.left + ((pos - hit.start) / (hit.end - hit.start + 1)) * hit.width;
+    });
+    // Drop labels that would collide (collapsed runs squeeze many bp into a few px)
+    const MIN_GAP = 44;
+    const keep = px.map(() => true);
+    let prev = -Infinity;
+    px.forEach((x, i) => {
+      if (i === px.length - 1) {
+        // keep the end marker, drop the previous one instead if they collide
+        for (let j = i - 1; j > 0 && x - px[j] < MIN_GAP; j--) keep[j] = false;
+        return;
+      }
+      if (x - prev < MIN_GAP && i > 0) keep[i] = false; else prev = x;
+    });
+    setMarkerPx(px.map((x, i) => (keep[i] ? x : NaN)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, blocks, collapsed, expandedRuns, sequenceLength]);
+
+  if (!hasSequence) {
     return (
       <div className={`sequence-track ${isReference ? 'reference-track' : ''}`}>
         <div className="sequence-header">
@@ -683,109 +667,94 @@ const SequenceTrack: React.FC<SequenceTrackProps> = ({
     );
   }
 
-  const ranges = parseMotifRange(spans);
-  const segments: Array<{ start: number; end: number; type: 'motif' | 'interruption'; motifId?: number }> = [];
-  
-  let pointer = 0;
-  ranges.forEach(([start, end], idx) => {
-    if (start > pointer) {
-      segments.push({ start: pointer, end: start - 1, type: 'interruption' });
-    }
-    const motifId = idx < motifIds.length ? parseInt(motifIds[idx]) : 0;
-    segments.push({ start, end, type: 'motif', motifId });
-    pointer = end + 1;
-  });
-  
-  if (pointer < sequence.length) {
-    segments.push({ start: pointer, end: sequence.length - 1, type: 'interruption' });
-  }
+  // Bar view: every track uses the same bp scale so lengths are comparable
+  const barAxis = Math.max(axisLength || sequenceLength, sequenceLength, 1);
+  const barMarkers = markersFor(barAxis);
 
-  // Calculate scale markers (every 25% and endpoints)
-  const sequenceLength = sequence.length;
-  const scaleMarkers = [0];
-  if (sequenceLength > 0) {
-    scaleMarkers.push(Math.round(sequenceLength * 0.25));
-    scaleMarkers.push(Math.round(sequenceLength * 0.5));
-    scaleMarkers.push(Math.round(sequenceLength * 0.75));
-    scaleMarkers.push(sequenceLength);
-  }
-  const uniqueMarkers = Array.from(new Set(scaleMarkers)).sort((a, b) => a - b);
+  const motifColor = (id?: number) => (id !== undefined ? motifColors[id] : undefined) || '#cccccc';
+  const motifName = (id?: number) => (id !== undefined && motifNames[id]) || `Motif ${id}`;
 
-  // Character width approximation (monospace font)
-  const charWidth = 8.4; // Approximate width for monospace font at 0.875rem
-  const sequenceWidth = sequenceLength * charWidth;
+  // Frame colour from the interpretation: only intermediate and above are highlighted
+  const category = !isReference && interp ? interp.category : undefined;
+  const frameColor = category && (isNotable(category) || category === 'normal') ? CATEGORY_COLOR[category] : undefined;
+  const frameStyle: React.CSSProperties = frameColor ? {
+    border: `3px solid ${frameColor}`,
+    borderRadius: '6px',
+    boxShadow: isNotable(category) ? `0 0 8px ${frameColor}55` : undefined,
+  } : {};
+  const frameClass = category ? `allele-${category}` : '';
+  const categoryBadge = category && interp && interp.units != null ? (
+    <span className="deleted-badge" style={{ background: CATEGORY_COLOR[category] || '#64748B' }}
+      title={`${interp.units} ${interp.disease_motif || ''} units in the main tract${interp.note ? ` — ${interp.note}` : ''}`}>
+      {CATEGORY_LABEL[category] || category} · {interp.variant_unit ? `${interp.units} pathogenic unit${interp.units === 1 ? '' : 's'}` : `${interp.units} ${shortMotif(interp.disease_motif)}`}
+    </span>
+  ) : null;
 
-  // Only apply color coding if a pathogenic threshold is defined
-  const shouldApplyStyling = hasPathogenicThreshold && !isReference;
-  
+  const header = (extra?: React.ReactNode) => (
+    <div className="sequence-header">
+      <div className="sequence-label-container">
+        <span className="sequence-label">{label}</span>
+        {categoryBadge}
+        {extra}
+      </div>
+      <SequenceMetadataDisplay metadata={metadata} />
+    </div>
+  );
+
   // Render bar view
   if (viewMode === 'bar') {
-    
+    // Thousands of copies: one canvas instead of one DOM node per copy
+    const useCanvas = isLong || segments.length > 400;
     return (
-      <div 
-        className={`sequence-track bar-view ${isReference ? 'reference-track' : ''} ${shouldApplyStyling ? (isPathogenic ? 'pathogenic-allele' : 'non-pathogenic-allele') : ''}`}
-        style={shouldApplyStyling ? (isPathogenic ? {
-          border: '3px solid #F87171',
-          borderRadius: '6px',
-          backgroundColor: 'rgba(248, 113, 113, 0.05)',
-          boxShadow: '0 0 8px rgba(248, 113, 113, 0.3)'
-        } : {
-          border: '3px solid #10B981',
-          borderRadius: '6px',
-          backgroundColor: 'rgba(16, 185, 129, 0.05)',
-          boxShadow: '0 0 8px rgba(16, 185, 129, 0.2)'
-        }) : {}}
+      <div
+        className={`sequence-track bar-view ${isReference ? 'reference-track' : ''} ${frameClass}`}
+        style={frameStyle}
       >
-        <div className="sequence-header">
-          <div className="sequence-label-container">
-            <span className="sequence-label">{label}</span>
-          </div>
-          <SequenceMetadataDisplay metadata={metadata} />
-        </div>
-        
+        {header()}
         <div className="bar-view-container">
-          <div className="bar-view-wrapper">
-            {segments.map((seg, idx) => {
-              const segLength = seg.end - seg.start + 1;
-              const segWidthPercent = (segLength / sequenceLength) * 100;
-              
-              if (seg.type === 'interruption') {
-                return (
-                  <div
-                    key={idx}
-                    className="bar-segment interruption"
-                    style={{ width: `${segWidthPercent}%` }}
-                    title={`Interruption\nPosition: ${seg.start + 1}-${seg.end + 1}\nLength: ${segLength} bp`}
-                  />
-                );
-              } else {
-                const color = seg.motifId !== undefined ? motifColors[seg.motifId] || '#cccccc' : '#cccccc';
-                const motifName = seg.motifId !== undefined && motifNames[seg.motifId] 
-                  ? motifNames[seg.motifId] 
-                  : `Motif ${seg.motifId}`;
+          {useCanvas ? (
+            <div className="bar-view-wrapper canvas" style={{ width: `${(sequenceLength / barAxis) * 100}%` }}>
+              <AlleleBarCanvas segments={segments} sequenceLength={sequenceLength}
+                motifColors={motifColors} motifNames={motifNames} />
+            </div>
+          ) : (
+            <div className="bar-view-wrapper" style={{ width: `${(sequenceLength / barAxis) * 100}%` }}>
+              {segments.map((seg, idx) => {
+                const segLength = seg.end - seg.start + 1;
+                const segWidthPercent = (segLength / sequenceLength) * 100;
+                if (seg.type === 'interruption') {
+                  return (
+                    <div
+                      key={idx}
+                      className="bar-segment interruption"
+                      style={{ width: `${segWidthPercent}%` }}
+                      title={`Interruption\nPosition: ${seg.start + 1}-${seg.end + 1}\nLength: ${segLength} bp`}
+                    />
+                  );
+                }
                 return (
                   <div
                     key={idx}
                     className="bar-segment motif"
-                    style={{ 
+                    style={{
                       width: `${segWidthPercent}%`,
-                      backgroundColor: color,
+                      backgroundColor: motifColor(seg.motifId),
                       borderColor: `rgba(0, 0, 0, 0.4)`
                     }}
-                    title={`${motifName}\nPosition: ${seg.start + 1}-${seg.end + 1}\nLength: ${segLength} bp`}
+                    title={`${motifName(seg.motifId)}\nPosition: ${seg.start + 1}-${seg.end + 1}\nLength: ${segLength} bp`}
                   />
                 );
-              }
-            })}
-          </div>
-          
+              })}
+            </div>
+          )}
+
           <div className="bar-view-scale">
             <div className="scale-line" />
-            {uniqueMarkers.map((pos, idx) => (
-              <div 
+            {barMarkers.map((pos, idx) => (
+              <div
                 key={idx}
                 className="scale-marker"
-                style={{ left: `${(pos / sequenceLength) * 100}%` }}
+                style={{ left: `${(pos / barAxis) * 100}%` }}
               >
                 <div className="scale-tick" />
                 <div className="scale-label">{pos}</div>
@@ -796,81 +765,107 @@ const SequenceTrack: React.FC<SequenceTrackProps> = ({
       </div>
     );
   }
-  
+
+  const renderSegment = (seg: { start: number; end: number; type: string; motifId?: number }, key: string) => {
+    const seq = sequence.substring(seg.start, seg.end + 1);
+    if (seg.type === 'interruption') {
+      return (
+        <span
+          key={key}
+          data-start={seg.start}
+          data-end={seg.end}
+          className="sequence-segment interruption"
+          title={`Interruption: ${seq}\nPosition: ${seg.start + 1}-${seg.end + 1}`}
+        >
+          {seq}
+        </span>
+      );
+    }
+    return (
+      <span
+        key={key}
+        data-start={seg.start}
+        data-end={seg.end}
+        className="sequence-segment motif"
+        style={{ backgroundColor: motifColor(seg.motifId), color: '#1f2937', borderColor: 'rgba(0, 0, 0, 0.25)' }}
+        title={`${motifName(seg.motifId)}\nSequence: ${seq}\nPosition: ${seg.start + 1}-${seg.end + 1}\nLength: ${seg.end - seg.start + 1} bp`}
+      >
+        {seq}
+      </span>
+    );
+  };
+
+  const toggleRun = (first: number) => setExpandedRuns(prev => {
+    const next = new Set(prev);
+    if (next.has(first)) next.delete(first); else next.add(first);
+    return next;
+  });
+
+  const renderBlock = (b: Block) => {
+    if (b.kind === 'segment') return renderSegment(b.seg, `s${b.index}`);
+    if (!collapsed || expandedRuns.has(b.first)) {
+      const parts = b.segments.map((seg, k) => renderSegment(seg, `s${b.first + k}`));
+      if (!collapsed) return parts;
+      return (
+        <React.Fragment key={`r${b.first}`}>
+          <button type="button" className="run-collapse-handle" onClick={() => toggleRun(b.first)}
+            title="Collapse this run">−</button>
+          {parts}
+        </React.Fragment>
+      );
+    }
+    const name = motifName(b.motifId);
+    return (
+      <span
+        key={`r${b.first}`}
+        data-start={b.start}
+        data-end={b.end}
+        className="sequence-segment motif run-block"
+        style={{ backgroundColor: motifColor(b.motifId), color: '#1f2937', borderColor: 'rgba(0, 0, 0, 0.35)' }}
+        role="button"
+        tabIndex={0}
+        onClick={() => toggleRun(b.first)}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRun(b.first); } }}
+        title={`${b.copies} copies of ${name}\nPosition: ${b.start + 1}-${b.end + 1}\nLength: ${b.end - b.start + 1} bp\nClick to expand`}
+      >
+        ({name}){b.copies}
+      </span>
+    );
+  };
+
+  const runToggle = hasRuns ? (
+    <button type="button" className="run-toggle"
+      onClick={() => { setCollapsed(c => !c); setExpandedRuns(new Set()); }}
+      title={collapsed ? 'Show every motif copy' : 'Collapse repeated copies into (motif)n blocks'}>
+      {collapsed ? 'Expand runs' : 'Collapse runs'}
+    </button>
+  ) : null;
+
   // Render sequence view (default)
   return (
-    <div 
-      className={`sequence-track ${isReference ? 'reference-track' : ''} ${shouldApplyStyling ? (isPathogenic ? 'pathogenic-allele' : 'non-pathogenic-allele') : ''}`}
-      style={shouldApplyStyling ? (isPathogenic ? {
-        border: '3px solid #F87171', // Softer red/coral color
-        borderRadius: '6px',
-        backgroundColor: 'rgba(248, 113, 113, 0.05)', // Very light red background
-        boxShadow: '0 0 8px rgba(248, 113, 113, 0.3)'
-      } : {
-        border: '3px solid #10B981', // Green color
-        borderRadius: '6px',
-        backgroundColor: 'rgba(16, 185, 129, 0.05)', // Very light green background
-        boxShadow: '0 0 8px rgba(16, 185, 129, 0.2)'
-      }) : {}}
+    <div
+      className={`sequence-track ${isReference ? 'reference-track' : ''} ${frameClass}`}
+      style={frameStyle}
     >
-      <div className="sequence-header">
-        <div className="sequence-label-container">
-          <span className="sequence-label">{label}</span>
-        </div>
-        <SequenceMetadataDisplay metadata={metadata} />
-      </div>
-      
-      <div 
+      {header()}
+      {runToggle && <div className="run-toggle-row">{runToggle}</div>}
+
+      <div
         className="sequence-scroll-container"
         ref={scrollContainerRef}
       >
-        <div 
-          className="sequence-content-wrapper"
-          style={{ minWidth: `${Math.max(sequenceWidth, 100)}px` }}
-        >
+        <div className="sequence-content-wrapper">
           <div className="sequence-line" ref={sequenceRef}>
-            {segments.map((seg, idx) => {
-              const seq = sequence.substring(seg.start, seg.end + 1);
-              if (seg.type === 'interruption') {
-                return (
-                  <span 
-                    key={idx} 
-                    className="sequence-segment interruption" 
-                    title={`Interruption: ${seq}\nPosition: ${seg.start + 1}-${seg.end + 1}`}
-                  >
-                    {seq}
-                  </span>
-                );
-              } else {
-                const color = seg.motifId !== undefined ? motifColors[seg.motifId] || '#cccccc' : '#cccccc';
-                const motifName = seg.motifId !== undefined && motifNames[seg.motifId] 
-                  ? motifNames[seg.motifId] 
-                  : `Motif ${seg.motifId}`;
-                return (
-                  <span
-                    key={idx}
-                    className="sequence-segment motif"
-                    style={{ 
-                      backgroundColor: color,
-                      color: '#1f2937',
-                      borderColor: 'rgba(0, 0, 0, 0.25)'
-                    }}
-                    title={`${motifName}\nSequence: ${seq}\nPosition: ${seg.start + 1}-${seg.end + 1}\nLength: ${seg.end - seg.start + 1} bp`}
-                  >
-                    {seq}
-                  </span>
-                );
-              }
-            })}
+            {blocks.map(renderBlock)}
           </div>
-          
+
           <div className="sequence-scale">
             <div className="scale-line" />
-            {uniqueMarkers.map((pos, idx) => (
-              <div 
+            {uniqueMarkers.map((pos, idx) => (markerPx && Number.isNaN(markerPx[idx])) ? null : (
+              <div
                 key={idx}
-                className="scale-marker"
-                style={{ left: `${(pos / sequenceLength) * 100}%` }}
+                className={markerPx ? 'scale-marker measured' : 'scale-marker'}
+                style={markerPx ? { left: `${markerPx[idx]}px` } : { left: `${(pos / sequenceLength) * 100}%` }}
               >
                 <div className="scale-tick" />
                 <div className="scale-label">{pos}</div>
@@ -903,9 +898,19 @@ const SequenceMetadataDisplay: React.FC<SequenceMetadataDisplayProps> = ({ metad
         <span className="metadata-value">{metadata.motifCount}</span>
       </div>
       {metadata.supportingReads !== undefined && (
-        <div className="metadata-item">
-          <span className="metadata-label">Reads:</span>
+        <div className="metadata-item" title={metadata.readsCombined ? 'Homozygous call: TandemTwister reports one read count for the locus (both alleles together)' : 'Reads supporting this allele'}>
+          <span className="metadata-label">{metadata.readsCombined ? 'Reads (locus):' : 'Reads:'}</span>
           <span className="metadata-value">{metadata.supportingReads}</span>
+        </div>
+      )}
+      {metadata.methylation && (
+        <div className="metadata-item" title={`Mean CpG 5mC probability of this allele (MF), from ${metadata.methylation.cpg_calls ?? 0} CpG calls in ${metadata.methylation.reads ?? 0} reads`}>
+          <span className="metadata-label">5mC:</span>
+          <span className="metadata-value">
+            {metadata.methylation.mean_5mC === null || metadata.methylation.mean_5mC === undefined
+              ? 'no CpG calls'
+              : `${Math.round(metadata.methylation.mean_5mC * 100)}% (${metadata.methylation.reads ?? 0} reads)`}
+          </span>
         </div>
       )}
     </div>
@@ -913,19 +918,47 @@ const SequenceMetadataDisplay: React.FC<SequenceMetadataDisplayProps> = ({ metad
 };
 
 interface RegionDisplayProps {
-  record: Record;
-  pathogenicThreshold?: number;
+  record: TRRecord;
+  interpretation?: Interpretation | null;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
 }
 
-const RegionDisplay: React.FC<RegionDisplayProps> = ({ record, pathogenicThreshold, viewMode, onViewModeChange }) => {
-  
-  const motifColors = getColorPalette(record.motifs.length);
-  const motifColorMap: { [key: number]: string } = {};
-  record.motifs.forEach((_, idx) => {
-    motifColorMap[idx] = motifColors[idx];
-  });
+type AlleleState = 'present' | 'deleted' | 'nocall' | 'absent';
+
+/** What to draw for one haplotype of a (possibly haploid / no-call) record. */
+const alleleState = (record: TRRecord, hap: 1 | 2): AlleleState => {
+  const ploidy = record.ploidy ?? 2;
+  if (hap === 2 && (ploidy === 1 || record.hemizygous)) return 'absent';
+  const missing = hap === 1 ? record.missing_h1 : record.missing_h2;
+  if (missing || record.gt === './.' || record.gt === '.') return 'nocall';
+  const cn = hap === 1 ? record.CN_H1 : record.CN_H2;
+  const seq = hap === 1 ? record.alt_allele1 : record.alt_allele2;
+  if (cn === '0') return 'deleted';
+  if (!seq || seq === '.') return 'nocall';
+  return 'present';
+};
+
+const PlaceholderTrack: React.FC<{ label: string; badge: string; message: string; className?: string }> = ({ label, badge, message, className = 'deleted-allele' }) => (
+  <div className={`sequence-track ${className}`}>
+    <div className="sequence-header">
+      <div className="sequence-label-container">
+        <span className="sequence-label">{label}</span>
+        <span className="deleted-badge">{badge}</span>
+      </div>
+    </div>
+    <div className="sequence-content deleted-content">
+      <div className="deleted-message">{message}</div>
+    </div>
+  </div>
+);
+
+const RegionDisplay: React.FC<RegionDisplayProps> = ({ record, interpretation, viewMode, onViewModeChange }) => {
+
+  const motifColorMap = buildMotifColorMap(record.motifs);
+  const ploidy = record.ploidy ?? 2;
+  const singleAllele = ploidy === 1 || !!record.hemizygous;
+  const meth = record.methylation || null;
 
   const refMetadata: SequenceMetadata = {
     length: record.ref_allele?.length || 0,
@@ -938,6 +971,8 @@ const RegionDisplay: React.FC<RegionDisplayProps> = ({ record, pathogenicThresho
     motifCoverage: calculateMotifCoverage(record.alt_allele1, record.spans[1] || ''),
     motifCount: calculateMotifCount(record.motif_ids_h1),
     supportingReads: record.supported_reads_h1,
+    readsCombined: !!record.dp_combined,
+    methylation: meth ? meth[0] : null,
   };
 
   const h2Metadata: SequenceMetadata = {
@@ -945,74 +980,85 @@ const RegionDisplay: React.FC<RegionDisplayProps> = ({ record, pathogenicThresho
     motifCoverage: calculateMotifCoverage(record.alt_allele2, record.spans[2] || ''),
     motifCount: calculateMotifCount(record.motif_ids_h2),
     supportingReads: record.supported_reads_h2,
+    readsCombined: !!record.dp_combined,
+    methylation: meth && meth.length > 1 ? meth[1] : null,
+  };
+
+  // interpretation.alleles: [h1] for haploid / hemizygous calls, else [h1, h2]
+  const interpOf = (hap: 1 | 2): AlleleInterpretation | null =>
+    interpretation?.alleles?.[singleAllele ? 0 : hap - 1] ?? null;
+  // Bar view: one bp scale for the reference and both alleles
+  const axisLength = Math.max(
+    record.ref_allele?.length || 0,
+    alleleState(record, 1) === 'present' ? record.alt_allele1?.length || 0 : 0,
+    alleleState(record, 2) === 'present' ? record.alt_allele2?.length || 0 : 0,
+  );
+
+  const renderAllele = (hap: 1 | 2) => {
+    const state = alleleState(record, hap);
+    const label = singleAllele ? (record.hemizygous ? 'Allele (hemizygous)' : 'Allele (haploid)') : `Allele ${hap}`;
+    if (state === 'absent') return null;
+    if (state === 'nocall') {
+      return <PlaceholderTrack label={label} badge="No call" className="deleted-allele nocall-allele"
+        message="No genotype at this locus (./.), e.g. no spanning reads. This is missing data, not a deletion." />;
+    }
+    if (state === 'deleted') {
+      return <PlaceholderTrack label={label} badge="Deleted" message="The repeat is deleted on this allele (CN = 0)." />;
+    }
+    const motifIds = hap === 1 ? record.motif_ids_h1 : record.motif_ids_h2;
+    return (
+      <SequenceTrack
+        sequence={hap === 1 ? record.alt_allele1 : record.alt_allele2}
+        motifIds={motifIds}
+        spans={record.spans[hap] || ''}
+        label={label}
+        metadata={hap === 1 ? h1Metadata : h2Metadata}
+        motifColors={motifColorMap}
+        motifNames={record.motifs}
+        interp={interpOf(hap)}
+        viewMode={viewMode}
+        axisLength={axisLength}
+      />
+    );
   };
 
   return (
     <div className="region-visualization">
-      <div className="region-header">
-        <div className="region-title-section">
-          <h2 className="region-title">Region: {record.chr}:{record.pos}-{record.stop}</h2>
-          <div className="region-id">ID: {record.id}</div>
+      <div className="alleles-toolbar">
+        <h3 className="alleles-title">Alleles</h3>
+        <div className="alleles-stats">
+          <span title="Copy number of the reference allele">Ref <strong>{record.ref_CN ?? '—'}</strong></span>
+          <span>{singleAllele ? 'Allele' : 'H1'} <strong>{record.CN_H1 ?? '—'}</strong></span>
+          {!singleAllele && <span>H2 <strong>{record.CN_H2 ?? '—'}</strong></span>}
+          <span className="alleles-stats-unit">copies</span>
         </div>
-        <div className="region-stats">
-          <div className="stat-card">
-            <div className="stat-label">Genotype</div>
-            <div className="stat-value">{record.gt}</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">Ref CN</div>
-            <div className="stat-value">{record.ref_CN ?? '—'}</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">H1 CN</div>
-            <div className="stat-value">{record.CN_H1 ?? '—'}</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">H2 CN</div>
-            <div className="stat-value">{record.CN_H2 ?? '—'}</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="motif-legend">
-        <div className="legend-header">Motif Legend</div>
-        <div className="legend-items">
+        <div className="alleles-legend" aria-label="Motif legend">
           {record.motifs.map((motif, idx) => (
-            <div key={idx} className="legend-item">
-              <span
-                className="legend-color"
-                style={{ backgroundColor: motifColorMap[idx] }}
-              />
-              <span className="legend-text">{motif} ({motif.length}bp)</span>
-            </div>
+            <span key={idx} className="legend-item compact" title={`${motif.length} bp motif`}>
+              <span className="legend-color" style={{ backgroundColor: motifColorMap[idx] }} />
+              <span className="legend-text">{motif}</span>
+            </span>
           ))}
-          <div className="legend-item">
+          <span className="legend-item compact">
             <span className="legend-color interruption" />
             <span className="legend-text">Interruption</span>
-          </div>
+          </span>
         </div>
-      </div>
-
-      {/* View Mode Controls */}
-      <div className="view-mode-controls">
-        <div className="view-mode-group">
-          <label className="view-mode-label">Display Mode:</label>
-          <div className="view-mode-buttons">
-            <button
-              className={`view-mode-btn ${viewMode === 'sequence' ? 'active' : ''}`}
-              onClick={() => onViewModeChange('sequence')}
-              title="Show actual DNA sequence with color-coded motifs"
-            >
-              📝 Sequence
-            </button>
-            <button
-              className={`view-mode-btn ${viewMode === 'bar' ? 'active' : ''}`}
-              onClick={() => onViewModeChange('bar')}
-              title="Show motifs as colored bars (absolute scale - shows actual differences between haplotypes)"
-            >
-              📊 Bar
-            </button>
-          </div>
+        <div className="view-mode-buttons compact" role="group" aria-label="Display mode">
+          <button
+            className={`view-mode-btn ${viewMode === 'sequence' ? 'active' : ''}`}
+            onClick={() => onViewModeChange('sequence')}
+            title="Show the DNA sequence with colour-coded motifs"
+          >
+            Sequence
+          </button>
+          <button
+            className={`view-mode-btn ${viewMode === 'bar' ? 'active' : ''}`}
+            onClick={() => onViewModeChange('bar')}
+            title="Show motifs as coloured bars on a shared bp scale (lengths are comparable between tracks)"
+          >
+            Bar
+          </button>
         </div>
       </div>
 
@@ -1027,105 +1073,10 @@ const RegionDisplay: React.FC<RegionDisplayProps> = ({ record, pathogenicThresho
           motifNames={record.motifs}
           isReference={true}
           viewMode={viewMode}
+          axisLength={axisLength}
         />
-        {/* Show Allele 1 - either as sequence track or deleted indicator */}
-        {(() => {
-          const cnH1 = record.CN_H1;
-          const isDeleted = cnH1 === '0' || cnH1 === null || cnH1 === '';
-          const hasSequence = record.alt_allele1 && record.alt_allele1 !== '' && record.alt_allele1 !== '.';
-          
-          if (isDeleted) {
-            return (
-              <div className="sequence-track deleted-allele">
-                <div className="sequence-header">
-                  <div className="sequence-label-container">
-                    <span className="sequence-label">Allele 1</span>
-                    <span className="deleted-badge">Deleted</span>
-                  </div>
-                  <div className="sequence-metadata">
-                    <div className="metadata-item">
-                      <span className="metadata-label">Copy Number:</span>
-                      <span className="metadata-value">0</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="sequence-content deleted-content">
-                  <div className="deleted-message">This allele has been deleted (CN = 0)</div>
-                </div>
-              </div>
-            );
-          } else if (hasSequence) {
-            // Check if this allele exceeds pathogenic threshold
-            const hasThreshold = pathogenicThreshold !== undefined && pathogenicThreshold !== null && pathogenicThreshold > 0;
-            const motifCount = calculateMotifCount(record.motif_ids_h1);
-            const isPathogenic = hasThreshold && motifCount >= pathogenicThreshold;
-            
-            return (
-              <SequenceTrack
-                sequence={record.alt_allele1}
-                motifIds={record.motif_ids_h1}
-                spans={record.spans[1] || ''}
-                label="Allele 1"
-                metadata={h1Metadata}
-                motifColors={motifColorMap}
-                motifNames={record.motifs}
-                isPathogenic={isPathogenic}
-                hasPathogenicThreshold={hasThreshold}
-                viewMode={viewMode}
-              />
-            );
-          }
-          return null;
-        })()}
-        {/* Show Allele 2 - either as sequence track or deleted indicator */}
-        {(() => {
-          const cnH2 = record.CN_H2;
-          const isDeleted = cnH2 === '0' || cnH2 === null || cnH2 === '';
-          const hasSequence = record.alt_allele2 && record.alt_allele2 !== '' && record.alt_allele2 !== '.';
-          
-          if (isDeleted) {
-            return (
-              <div className="sequence-track deleted-allele">
-                <div className="sequence-header">
-                  <div className="sequence-label-container">
-                    <span className="sequence-label">Allele 2</span>
-                    <span className="deleted-badge">Deleted</span>
-                  </div>
-                  <div className="sequence-metadata">
-                    <div className="metadata-item">
-                      <span className="metadata-label">Copy Number:</span>
-                      <span className="metadata-value">0</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="sequence-content deleted-content">
-                  <div className="deleted-message">This allele has been deleted (CN = 0)</div>
-                </div>
-              </div>
-            );
-          } else if (hasSequence) {
-            // Check if this allele exceeds pathogenic threshold
-            const hasThreshold = pathogenicThreshold !== undefined && pathogenicThreshold !== null && pathogenicThreshold > 0;
-            const motifCount = calculateMotifCount(record.motif_ids_h2);
-            const isPathogenic = hasThreshold && motifCount >= pathogenicThreshold;
-            
-            return (
-              <SequenceTrack
-                sequence={record.alt_allele2}
-                motifIds={record.motif_ids_h2}
-                spans={record.spans[2] || ''}
-                label="Allele 2"
-                metadata={h2Metadata}
-                motifColors={motifColorMap}
-                motifNames={record.motifs}
-                isPathogenic={isPathogenic}
-                hasPathogenicThreshold={hasThreshold}
-                viewMode={viewMode}
-              />
-            );
-          }
-          return null;
-        })()}
+        {renderAllele(1)}
+        {renderAllele(2)}
       </div>
     </div>
   );

@@ -1229,3 +1229,26 @@ body.resizing .sidebar-toggle-fixed {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
+
+.pop-coverage-line {
+  padding: 0.35rem 0.75rem 0.5rem;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.pop-coverage-line.none { color: #B45309; opacity: 1; }
+[data-theme="dark"] .pop-coverage-line.none { color: #FBBF24; }
+
+/* ---- Compact sidebar controls (the logo keeps its full size) ---- */
+.sidebar-header { position: static; min-height: 0; padding: 1.25rem 1rem; backdrop-filter: none; }
+.sidebar.collapsed .sidebar-header { min-height: 0; padding: 0.75rem 0.5rem; }
+.sidebar-mode-selector { padding: 0.5rem 0.75rem; margin: 0.25rem 0; gap: 0.35rem; }
+.sidebar-mode-label-heading { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; margin: 0 0 0.1rem 0.15rem; }
+.sidebar-mode-button { padding: 0.45rem 0.65rem; gap: 0.6rem; border-width: 1px; border-radius: 8px; }
+.sidebar-mode-button:hover { transform: none; }
+.sidebar-mode-button::before { display: none; }
+.sidebar-mode-icon { font-size: 1.05rem; }
+.sidebar-mode-label { font-size: 0.85rem; }
+.sidebar-mode-description { font-size: 0.7rem; }
+.sidebar-section { margin-top: 0.4rem; margin-bottom: 0.4rem; }
+.sidebar-header, .sidebar-mode-selector, .sidebar-section { flex-shrink: 0; }
+
