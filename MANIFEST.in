@@ -1,0 +1,11 @@
+# Source distribution: the Python package, the built web app, and the frontend
+# sources (so the app can be rebuilt with `npm run build`), without node_modules.
+include README.md CHANGELOG.md LICENSE requirements.txt run.sh
+recursive-include proletract/backend/data *.json *.bed
+recursive-include proletract/frontend/build *
+recursive-exclude proletract/frontend/build *.map
+include proletract/frontend/package.json proletract/frontend/package-lock.json proletract/frontend/tsconfig.json
+recursive-include proletract/frontend/public *
+recursive-include proletract/frontend/src *
+prune proletract/frontend/node_modules
+global-exclude __pycache__ *.py[cod] .DS_Store

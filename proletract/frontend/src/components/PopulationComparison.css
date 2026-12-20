@@ -119,6 +119,18 @@
   color: #1f2937;
 }
 
+/* Locus interpretation section: neutral unless the current sample is flagged */
+.pathogenic-info-section.locus-neutral {
+  background: var(--background-secondary, #23242d) !important;
+  border: 1px solid var(--border-color, rgba(102,126,234,0.2)) !important;
+}
+.pathogenic-info-section.locus-neutral .pathogenic-info-header {
+  background: transparent; border-bottom: 1px solid var(--border-color, rgba(102,126,234,0.2));
+}
+.pathogenic-info-section.locus-neutral .pathogenic-info-header h3 { color: var(--text-primary, #f3f4f6); }
+[data-theme="light"] .pathogenic-info-section.locus-neutral { background: #ffffff !important; }
+[data-theme="light"] .pathogenic-info-section.locus-neutral .pathogenic-info-header h3 { color: #111827; }
+
 /* Pathogenic Information Section */
 .pathogenic-info-section {
   background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(220, 38, 38, 0.1)) !important;
@@ -3986,3 +3998,32 @@
   }
 }
 
+.population-no-data .pop-coverage-note { text-align: left; }
+
+/* ---- compact sizing (matches the Locus page scale) ---- */
+.population-comparison-header { margin-bottom: 0.6rem; }
+.population-comparison-header h2 { font-size: 1.05rem; font-weight: 700; margin: 0; }
+.stats-header { margin-bottom: 0.5rem; }
+.stats-title { font-size: 0.92rem; }
+.stats-grid { gap: 0.6rem; }
+.stat-card-enhanced { padding: 0.55rem 0.75rem; }
+.stat-card-enhanced .stat-icon { font-size: 1.1rem; width: auto; height: auto; min-width: 0; }
+.stat-card-enhanced .stat-value-enhanced { font-size: 1.05rem; }
+.stat-card-enhanced .stat-label-enhanced { font-size: 0.66rem; }
+
+/* ---- population view v2 ---- */
+.pop-v2 { display: flex; flex-direction: column; gap: 0.8rem; }
+.pop-v2-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.pop-v2-head h2 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #1f2937; }
+[data-theme="dark"] .pop-v2-head h2 { color: #f3f4f6; }
+.pop-v2-sub { font-size: 0.76rem; color: #64748b; }
+.pop-v2-search { font-size: 0.78rem; padding: 0.15rem 0.5rem; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.5); background: transparent; color: inherit; width: 150px; }
+.pop-v2-structure h3 { margin: 0; font-size: 0.92rem; font-weight: 700; }
+.pop-v2-more { margin-top: 0.4rem; }
+.pop-v2-head-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pop-v2-focus { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #475569; font-weight: 600; }
+.pop-v2-focus select { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #0f172a; font-size: 13px; max-width: 220px; }
+.pop-v2-hint { margin: -4px 0 10px; font-size: 12.5px; color: #64748b; }
+[data-theme="dark"] .pop-v2-focus { color: #cbd5e1; }
+[data-theme="dark"] .pop-v2-focus select { background: #0f172a; color: #f1f5f9; border-color: #475569; }
+[data-theme="dark"] .pop-v2-hint { color: #94a3b8; }

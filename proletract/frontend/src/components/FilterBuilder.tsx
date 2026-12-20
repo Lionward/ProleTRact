@@ -1,17 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './FilterBuilder.css';
+import { FilterCriteria, FINDING_VERDICTS, VERDICT_CHOICES } from '../lib/filterCriteria';
+import { VERDICT_COLOR, VERDICT_LABEL } from '../lib/interpretation';
 
-interface FilterCriteria {
-  motifSizeMin?: number;
-  motifSizeMax?: number;
-  cnMin?: number;
-  cnMax?: number;
-  chromosomes?: string[];
-  genotypes?: string[];
-  pathogenicOnly?: boolean;
-  hasAnnotations?: boolean;
-  annotationTags?: string[];
-}
 
 interface FilterPreset {
   id: string;
@@ -38,8 +29,13 @@ interface QuickFilterDef {
 }
 
 const QUICK_FILTERS: QuickFilterDef[] = [
-  { name: 'High CN (≥10)', criteria: { cnMin: 10 }, isActive: (c) => c.cnMin === 10, clearCriteria: { cnMin: undefined } },
-  { name: 'Pathogenic', criteria: { pathogenicOnly: true }, isActive: (c) => c.pathogenicOnly === true, clearCriteria: { pathogenicOnly: false } }
+  { name: 'Catalog loci', criteria: { catalogOnly: true }, isActive: (c) => c.catalogOnly === true, clearCriteria: { catalogOnly: undefined } },
+  {
+    name: 'Outside normal range', criteria: { clinicalVerdicts: [...FINDING_VERDICTS] },
+    isActive: (c) => [...(c.clinicalVerdicts || [])].sort().join() === [...FINDING_VERDICTS].sort().join(),
+    clearCriteria: { clinicalVerdicts: undefined },
+  },
+  { name: 'Pathogenic range', criteria: { pathogenicOnly: true }, isActive: (c) => c.pathogenicOnly === true, clearCriteria: { pathogenicOnly: false } }
 ];
 
 const FilterBuilder: React.FC<FilterBuilderProps> = ({
@@ -81,6 +77,15 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
     }
   }, []);
 
+  // Edits apply on their own after a short pause (no separate Apply step)
+  const pendingApply = useRef(false);
+  useEffect(() => {
+    if (!pendingApply.current) return;
+    const t = window.setTimeout(() => { pendingApply.current = false; applyFilter(); }, 450);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [criteria]);
+
   // Save criteria to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('filter_criteria_current', JSON.stringify(criteria));
@@ -95,6 +100,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
   // Update criteria
   const updateCriteria = (updates: Partial<FilterCriteria>) => {
     const newCriteria = { ...criteria, ...updates };
+    pendingApply.current = true;
     setCriteria(newCriteria);
     if (onFilterChange) {
       onFilterChange(newCriteria);
@@ -175,6 +181,12 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
     updateCriteria({ chromosomes: updated.length > 0 ? updated : undefined });
   };
 
+  const toggleVerdict = (v: string) => {
+    const current = criteria.clinicalVerdicts || [];
+    const updated = current.includes(v) ? current.filter(x => x !== v) : [...current, v];
+    updateCriteria({ clinicalVerdicts: updated.length > 0 ? updated : undefined });
+  };
+
   // Toggle genotype
   const toggleGenotype = (gt: string) => {
     const current = criteria.genotypes || [];
@@ -186,7 +198,9 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
 
   // Apply filter - use selectedGenotypes when criteria.genotypes is undefined
   const applyFilter = () => {
-    const payload = { ...criteria, genotypes: criteria.genotypes ?? selectedGenotypes };
+    // Every genotype selected is the same as no genotype filter
+    const gts = criteria.genotypes;
+    const payload = { ...criteria, genotypes: gts && gts.length < availableGenotypes.length ? gts : undefined };
     if (onApplyFilter) {
       onApplyFilter(payload);
     }
@@ -221,9 +235,24 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
         </div>
       </div>
 
+      {/* Clinical verdict at catalog loci */}
+      <div className="filter-section">
+        <label className="filter-label">Clinical verdict <span className="filter-label-hint">catalog loci</span></label>
+        <div className="filter-chips">
+          {VERDICT_CHOICES.map(v => (
+            <button key={v} type="button"
+              className={`filter-chip ${(criteria.clinicalVerdicts || []).includes(v) ? 'selected' : ''}`}
+              onClick={() => toggleVerdict(v)}>
+              <span className="filter-chip-dot" style={{ background: VERDICT_COLOR[v] || '#94A3B8' }} />
+              {VERDICT_LABEL[v] || v}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Motif Size Range */}
       <div className="filter-section">
-        <label className="filter-label">Motif Size Range</label>
+        <label className="filter-label">Motif size (bp)</label>
         <div className="filter-range">
           <input
             type="number"
@@ -253,7 +282,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
 
       {/* Copy Number Range */}
       <div className="filter-section">
-        <label className="filter-label">Copy Number Range</label>
+        <label className="filter-label">Copy number (any allele)</label>
         <div className="filter-range">
           <input
             type="number"
@@ -381,7 +410,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
           onClick={applyFilter}
           disabled={loading}
         >
-          {loading ? 'Applying...' : 'Apply Filter'}
+          {loading ? 'Applying…' : 'Apply now'}
         </button>
       </div>
 

@@ -3,15 +3,15 @@ import axios from 'axios';
 import './App.css';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
-import FloatingNavigation from './components/FloatingNavigation';
 import SessionManager from './components/SessionManager';
 import FilterPanel from './components/FilterPanel';
+import LocusNavigator from './components/LocusNavigator';
 import { useSession } from './contexts/SessionContext';
 import { VCFData, FilterResponse } from './types';
 
 // API base URL - works both locally and through SSH forwarding
 // When accessing via SSH forwarding, use localhost since ports are forwarded
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8502';
+import { API_BASE } from './lib/api';
 
 type AppMode = 'individual' | 'cohort-read' | 'cohort-assembly';
 
@@ -46,6 +46,8 @@ interface ModeCache {
   };
 }
 
+const LAST_STATE_KEY = 'proletract_last_state';
+
 const App: React.FC = () => {
   const [mode, setMode] = useState<AppMode>('individual');
   const [vcfPath, setVcfPath] = useState<string>('');
@@ -54,6 +56,9 @@ const App: React.FC = () => {
   const [availableGenotypes, setAvailableGenotypes] = useState<string[]>([]);
   const [availableChromosomes, setAvailableChromosomes] = useState<string[]>([]);
   const [regions, setRegions] = useState<FilterResponse | null>(null);
+  // Advanced filter criteria currently applied (null = only the genotype filter).
+  // Paging and next/previous must re-use them, otherwise they silently drop the filter.
+  const [activeCriteria, setActiveCriteria] = useState<any | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const [loading, setLoading] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<string>('');
@@ -95,7 +100,7 @@ const App: React.FC = () => {
     setCohortRegionInput(session.selectedRegion || '');
     const folder = session.publicVcfFolder || session.cohortFolder || '';
     if (session.vcfPath && targetMode === 'individual') {
-      loadVCF(session.vcfPath);
+      loadVCF(session.vcfPath, session.selectedRegion || undefined);
     } else if (folder && (targetMode === 'cohort-read' || targetMode === 'cohort-assembly')) {
       loadCohortFolder(folder);
     }
@@ -103,6 +108,21 @@ const App: React.FC = () => {
       fetchCohortRegions(folder);
     }
     isRestoringFromSession.current = false;
+  }, []);
+
+  // Remember the working state so a page reload brings the user back to it
+  useEffect(() => {
+    if (isRestoringFromSession.current) return;
+    if (!vcfPath && !cohortFolder && !publicVcfFolder) return;
+    try { localStorage.setItem(LAST_STATE_KEY, JSON.stringify(getSessionData())); } catch { /* storage full or blocked */ }
+  }, [getSessionData, vcfPath, cohortFolder, publicVcfFolder]);
+  useEffect(() => {
+    if (currentSession) return;
+    try {
+      const last = JSON.parse(localStorage.getItem(LAST_STATE_KEY) || 'null');
+      if (last && (last.vcfPath || last.cohortFolder || last.publicVcfFolder)) handleSessionLoadRequested(last);
+    } catch { /* ignore a corrupt entry */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Sync app state to session context when user makes changes (for save to capture current state)
@@ -140,29 +160,17 @@ const App: React.FC = () => {
     }
   });
 
-  const loadVCF = async (overridePath?: string) => {
+  const loadVCF = async (overridePath?: string, restoreRegion?: string) => {
     const pathToUse = (typeof overridePath === 'string' ? overridePath : null) ?? vcfPath;
-    // #region agent log
-    fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:95',message:'loadVCF called',data:{vcfPath:pathToUse},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'VCF'})}).catch(()=>{});
-    // #endregion
     if (!pathToUse) {
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:98',message:'loadVCF early return: no vcfPath',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'VCF'})}).catch(()=>{});
-      // #endregion
       return;
     }
     
     setLoading(true);
     try {
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:103',message:'Calling API to load VCF',data:{vcfPath,apiUrl:`${API_BASE}/api/vcf/load`},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'VCF'})}).catch(()=>{});
-      // #endregion
       const response = await axios.post(`${API_BASE}/api/vcf/load`, {
         vcf_path: pathToUse
       });
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:108',message:'VCF load response received',data:{totalRegions:response.data.total_regions,availableGenotypes:response.data.available_genotypes},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'VCF'})}).catch(()=>{});
-      // #endregion
       
       setVcfData({
         path: pathToUse,
@@ -176,11 +184,23 @@ const App: React.FC = () => {
       setSelectedGenotypes(response.data.available_genotypes ?? []);
       
       // Load first page (builds index on first use when lazy-loaded)
-      await filterRegions(response.data.available_genotypes ?? [], 0, undefined, false, pathToUse);
+      setActiveCriteria(null);
+      // When restoring a region, open the page that contains it so the locus
+      // navigator and the page list agree with the selection.
+      let startPage = 0;
+      if (restoreRegion) {
+        try {
+          const pageRes = await axios.get(`${API_BASE}/api/vcf/region-page`, {
+            params: { vcf_path: pathToUse, region: restoreRegion, page_size: 50 },
+          });
+          if (pageRes.data?.success) startPage = pageRes.data.page ?? 0;
+        } catch {
+          // region not in this VCF; fall back to the first page
+        }
+      }
+      await filterRegions(response.data.available_genotypes ?? [], startPage, restoreRegion, false, pathToUse);
+      if (restoreRegion) setSelectedRegion(restoreRegion);
     } catch (error: any) {
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:124',message:'Error loading VCF',data:{errorMessage:error.message,errorDetail:error.response?.data?.detail,statusCode:error.response?.status},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'VCF'})}).catch(()=>{});
-      // #endregion
       console.error('Error loading VCF:', error);
       alert(`Error: ${error.response?.data?.detail || error.message}`);
     } finally {
@@ -234,20 +254,23 @@ const App: React.FC = () => {
 
   const handleGenotypeChange = (genotypes: string[]) => {
     setSelectedGenotypes(genotypes);
+    setActiveCriteria(null);
     filterRegions(genotypes, 0);
   };
 
   // Advanced filter function
-  const handleAdvancedFilter = async (criteria: any, page: number = 0) => {
-    // #region agent log
-    fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:167',message:'handleAdvancedFilter called',data:{criteria,page,vcfPath},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
+  const hasCriteria = (c: any): boolean =>
+    !!c && Object.values(c).some(v => v !== undefined && v !== null && v !== false && !(Array.isArray(v) && v.length === 0));
+
+  const handleAdvancedFilter = async (
+    criteria: any,
+    page: number = 0,
+    selection: { preserve?: string; selectLast?: boolean; selectIndex?: number } = {}
+  ) => {
     if (!vcfPath) {
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:170',message:'handleAdvancedFilter early return: no vcfPath',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       return;
     }
+    setActiveCriteria(hasCriteria(criteria) ? criteria : null);
     
     setLoading(true);
     try {
@@ -278,7 +301,12 @@ const App: React.FC = () => {
           for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
             if (key && key.startsWith('annotation_')) {
-              const ann = JSON.parse(localStorage.getItem(key) || '{}');
+              let ann: any = {};
+              try {
+                ann = JSON.parse(localStorage.getItem(key) || '{}') || {};
+              } catch {
+                continue; // one corrupt entry must not abort the whole filter
+              }
               if (ann.region) {
                 if (criteria.hasAnnotations) {
                   annotatedRegions.add(ann.region);
@@ -305,20 +333,17 @@ const App: React.FC = () => {
         chromosomes: criteria.chromosomes,
         genotypes: criteria.genotypes,
         pathogenic_only: criteria.pathogenicOnly || false,
+        catalog_only: criteria.catalogOnly || false,
+        clinical_verdicts: criteria.clinicalVerdicts?.length ? criteria.clinicalVerdicts : null,
         has_annotations: false, // We'll filter on frontend for annotations
         annotation_tags: criteria.annotationTags,
-        annotated_regions: Array.from(annotatedRegions), // Send annotated regions to backend
+        // null = no annotation filter; [] = annotation filter active but nothing annotated
+        annotated_regions: (criteria.hasAnnotations || criteria.annotationTags?.length) ? Array.from(annotatedRegions) : null,
         page: page,
         page_size: 50
       };
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:194',message:'Making API call to filter-advanced',data:{apiPayload,url:`${API_BASE}/api/vcf/filter-advanced`},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
-      // #endregion
       
       const response = await axios.post<FilterResponse>(`${API_BASE}/api/vcf/filter-advanced`, apiPayload);
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:199',message:'API response received',data:{totalMatching:response.data.total_matching,recordsCount:response.data.records.length,totalPages:response.data.total_pages},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
-      // #endregion
       
       setRegions(response.data);
       setCurrentPage(page);
@@ -326,21 +351,24 @@ const App: React.FC = () => {
         setAvailableGenotypes(response.data.available_genotypes);
         setSelectedGenotypes(response.data.available_genotypes);
       }
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:266',message:'State updated with filtered regions',data:{totalMatching:response.data.total_matching,recordsCount:response.data.records.length,hasRecords:response.data.records.length>0},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
-      // #endregion
       
       // Update selected genotypes if filter includes genotypes
       if (criteria.genotypes && criteria.genotypes.length > 0) {
         setSelectedGenotypes(criteria.genotypes);
       }
       
-      // Select first region on page if available
-      if (response.data.records.length > 0) {
-        setSelectedRegion(response.data.records[0].region);
-        // #region agent log
-        fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:279',message:'Selected first region',data:{selectedRegion:response.data.records[0].region},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
-        // #endregion
+      // Select a region on the page (first by default)
+      const recs = response.data.records;
+      if (recs.length > 0) {
+        if (selection.preserve && recs.some(r => r.region === selection.preserve)) {
+          setSelectedRegion(selection.preserve);
+        } else if (selection.selectIndex !== undefined && selection.selectIndex < recs.length) {
+          setSelectedRegion(recs[selection.selectIndex].region);
+        } else if (selection.selectLast) {
+          setSelectedRegion(recs[recs.length - 1].region);
+        } else {
+          setSelectedRegion(recs[0].region);
+        }
       } else {
         // No regions match the filter - clear selection and show message
         setSelectedRegion('');
@@ -351,14 +379,8 @@ const App: React.FC = () => {
             : 'No regions match the selected filter criteria.';
           alert(message);
         }
-        // #region agent log
-        fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:287',message:'No regions match filter',data:{totalMatching:response.data.total_matching,pathogenicOnly:criteria.pathogenicOnly},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
-        // #endregion
       }
     } catch (error: any) {
-      // #region agent log
-      fetch('http://localhost:7245/ingest/c0592157-b6df-40a3-9d0d-4fc90d20aec3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:219',message:'Error in handleAdvancedFilter',data:{errorMessage:error.message,errorDetail:error.response?.data?.detail,statusCode:error.response?.status},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
-      // #endregion
       console.error('Error applying advanced filter:', error);
       alert(`Error: ${error.response?.data?.detail || error.message}`);
     } finally {
@@ -366,8 +388,20 @@ const App: React.FC = () => {
     }
   };
 
-  const handlePageChange = (newPage: number) => {
-    filterRegions(selectedGenotypes, newPage);
+  // Criteria set from the locus bar: keep the filter drawer in sync, then filter
+  const applyCriteria = async (criteria: any) => {
+    if (hasCriteria(criteria)) localStorage.setItem('filter_criteria_current', JSON.stringify(criteria));
+    else localStorage.removeItem('filter_criteria_current');
+    setFilterClearKey(k => k + 1);
+    await handleAdvancedFilter(criteria, 0);
+  };
+
+  // Page through whatever filter is active (advanced criteria or genotypes only)
+  const goToPage = (page: number, preserve?: string, selectLast?: boolean, selectIndex?: number) => {
+    if (activeCriteria) {
+      return handleAdvancedFilter(activeCriteria, page, { preserve, selectLast, selectIndex });
+    }
+    return filterRegions(selectedGenotypes, page, preserve, selectLast);
   };
 
   // Jump to a specific region number (1-indexed)
@@ -383,6 +417,13 @@ const App: React.FC = () => {
       return;
     }
     
+    if (activeCriteria) {
+      // region-by-index only knows the genotype filter; with advanced criteria
+      // the page/offset follow directly from the index.
+      await goToPage(Math.floor(regionIndex / 50), undefined, false, regionIndex % 50);
+      return;
+    }
+
     try {
       const genotypeFilter = selectedGenotypes.length === availableGenotypes.length 
         ? null 
@@ -424,7 +465,7 @@ const App: React.FC = () => {
     if (currentIndex < regions.records.length - 1) {
       setSelectedRegion(regions.records[currentIndex + 1].region);
     } else if (currentPage < regions.total_pages - 1) {
-      filterRegions(selectedGenotypes, currentPage + 1);
+      goToPage(currentPage + 1);
     }
   };
 
@@ -444,7 +485,7 @@ const App: React.FC = () => {
     if (currentIndex > 0) {
       setSelectedRegion(regions.records[currentIndex - 1].region);
     } else if (currentPage > 0) {
-      await filterRegions(selectedGenotypes, currentPage - 1, undefined, true);
+      await goToPage(currentPage - 1, undefined, true);
     }
   };
 
@@ -459,6 +500,10 @@ const App: React.FC = () => {
       return;
     }
     
+    // With advanced criteria the region-page endpoint would page through the
+    // genotype-only list; keep the current page and just show the region.
+    if (activeCriteria) return;
+
     // Region is not on current page, find which page it's on
     try {
       const genotypeFilter = selectedGenotypes.length === availableGenotypes.length 
@@ -497,28 +542,28 @@ const App: React.FC = () => {
     }
   };
 
-  const loadPublicVCF = async () => {
-    if (!publicVcfFolder) return;
-    
+  const loadPublicVCF = async (folder: string): Promise<boolean> => {
+    if (!folder) return false;
     setLoading(true);
     try {
-      const response = await axios.post(`${API_BASE}/api/population/load`, {
-        folder_path: publicVcfFolder
-      });
-      
-      if (response.data.success) {
-        alert(`Loaded ${response.data.file_count} population VCF files`);
+      const response = await axios.post(`${API_BASE}/api/population/load`, { folder_path: folder });
+      if (response.data.success && response.data.file_count > 0) {
+        setPublicVcfFolder(folder);  // activates population comparison for this folder
+        return true;
       }
+      alert('No VCF files found in that folder');
+      return false;
     } catch (error: any) {
       console.error('Error loading population VCF files:', error);
       alert(`Error: ${error.response?.data?.detail || error.message}`);
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
   const loadCohortFolder = async (overrideFolder?: string) => {
-    const folderToUse = overrideFolder ?? cohortFolder;
+    const folderToUse = typeof overrideFolder === 'string' ? overrideFolder : cohortFolder;
     if (!folderToUse) return;
     
     // Skip redundant load when same folder is already loaded (prevents error on second press)
@@ -571,11 +616,12 @@ const App: React.FC = () => {
       const regions = response.data.regions || [];
       setCohortAvailableRegions(regions);
       
-      // Auto-select the first region if available and no region is selected
-      if (regions.length > 0 && !selectedRegion) {
+      // Auto-select the first region if none is selected. Functional updates: this runs
+      // asynchronously (e.g. while restoring the last state) and must not read a stale selection.
+      if (regions.length > 0) {
         const firstRegion = regions[0];
-        setSelectedRegion(firstRegion);
-        setCohortRegionInput(firstRegion);
+        setSelectedRegion(prev => prev || firstRegion);
+        setCohortRegionInput(prev => prev || firstRegion);
       }
     } catch (err: any) {
       console.error('Failed to fetch regions for autocomplete:', err);
@@ -766,6 +812,23 @@ const App: React.FC = () => {
           onRegionSelect={handleRegionSelect}
           onOpenSessionManager={() => setShowSessionManager(true)}
           getSessionData={getSessionData}
+          onNextRegion={mode === 'individual' ? handleNextRegion : undefined}
+          onPrevRegion={mode === 'individual' ? () => { handlePreviousRegion(); } : undefined}
+          regionToolbar={mode === 'individual' && vcfPath ? (
+            <LocusNavigator
+              regions={regions}
+              currentPage={currentPage}
+              selectedRegion={selectedRegion}
+              criteria={activeCriteria}
+              loading={loading}
+              onPrevious={handlePreviousRegion}
+              onNext={handleNextRegion}
+              onJump={handleJumpToRegion}
+              onSelect={setSelectedRegion}
+              onCriteria={applyCriteria}
+              onOpenFilters={() => setShowFilterPanel(true)}
+            />
+          ) : undefined}
           onClearFilter={mode === 'individual' && vcfPath ? async () => {
             localStorage.removeItem('filter_criteria_current');
             setFilterClearKey(k => k + 1);
@@ -774,19 +837,6 @@ const App: React.FC = () => {
         />
         {mode === 'individual' && (
           <>
-            {/* Filter button - right side, vertically centered */}
-            {vcfPath && availableGenotypes.length > 0 && (
-              <button
-                className="filter-fab"
-                onClick={() => setShowFilterPanel(true)}
-                title="Open filters"
-                aria-label="Open filters"
-              >
-                <svg className="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
-              </button>
-            )}
             <FilterPanel
               key={filterClearKey}
               isOpen={showFilterPanel}
@@ -798,16 +848,7 @@ const App: React.FC = () => {
               loading={loading}
               onApplyFilter={(criteria) => handleAdvancedFilter(criteria, 0)}
             />
-            <FloatingNavigation
-              regions={regions}
-              currentPage={currentPage}
-              onPageChange={handlePageChange}
-              selectedRegion={selectedRegion}
-              onNextRegion={handleNextRegion}
-              onPreviousRegion={handlePreviousRegion}
-              onJumpToRegion={handleJumpToRegion}
-              loading={loading}
-            />
+
           </>
         )}
       </div>

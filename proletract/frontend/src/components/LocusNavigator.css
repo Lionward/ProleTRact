@@ -1,0 +1,71 @@
+.locus-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, rgba(148, 163, 184, 0.35));
+  background: var(--bg-card, #fff);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  font-size: 0.85rem;
+}
+[data-theme="dark"] .locus-nav { background: #1e2030; border-color: rgba(148, 163, 184, 0.2); }
+.locus-nav-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.locus-nav-step { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.locus-nav-btn {
+  width: 30px; height: 30px; border-radius: 6px; font-size: 1.2rem; line-height: 1;
+  border: 1px solid rgba(148, 163, 184, 0.5); background: transparent; color: inherit; cursor: pointer;
+}
+.locus-nav-btn:hover:not(:disabled) { background: rgba(102, 126, 234, 0.12); }
+.locus-nav-btn:disabled { opacity: 0.35; cursor: default; }
+.locus-nav-current { position: relative; min-width: 0; }
+.locus-nav-label {
+  display: flex; align-items: center; gap: 0.45rem; max-width: 420px; height: 30px; padding: 0 0.6rem;
+  border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.5); background: transparent; color: inherit; cursor: pointer;
+}
+.locus-nav-gene { font-weight: 700; white-space: nowrap; }
+.locus-nav-region { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.locus-nav-caret { font-size: 0.7rem; opacity: 0.6; }
+.locus-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.locus-nav-count { white-space: nowrap; }
+.locus-nav-count .muted { opacity: 0.6; }
+.locus-nav-pos {
+  min-width: 2.2rem; padding: 1px 4px; border: none; border-bottom: 1px dashed currentColor;
+  background: transparent; color: inherit; font-weight: 700; cursor: text;
+}
+.locus-nav-jump { width: 4rem; padding: 2px 4px; font: inherit; }
+.locus-nav-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; min-width: 340px; max-height: 360px; overflow-y: auto;
+  margin: 0; padding: 4px; list-style: none; border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.4); background: var(--bg-card, #fff); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+[data-theme="dark"] .locus-nav-menu { background: #1e2030; }
+.locus-nav-menu button {
+  display: flex; align-items: center; gap: 0.45rem; width: 100%; padding: 5px 8px; border: none; border-radius: 5px;
+  background: transparent; color: inherit; text-align: left; cursor: pointer; font-size: 0.82rem;
+}
+.locus-nav-menu button:hover, .locus-nav-menu button.selected { background: rgba(102, 126, 234, 0.12); }
+.locus-nav-menu-n { width: 2.2rem; opacity: 0.5; font-variant-numeric: tabular-nums; }
+.locus-nav-gt { margin-left: auto; font-family: monospace; opacity: 0.7; }
+.locus-nav-menu-note { padding: 6px 8px; font-size: 0.75rem; opacity: 0.65; }
+.locus-nav-scope { display: flex; align-items: center; gap: 0; }
+.locus-nav-scope > button {
+  height: 30px; padding: 0 0.75rem; border: 1px solid rgba(148, 163, 184, 0.5); margin-left: -1px;
+  background: transparent; color: inherit; cursor: pointer; font-size: 0.8rem;
+}
+.locus-nav-scope > button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.locus-nav-scope > button:nth-child(3) { border-radius: 0 6px 6px 0; }
+.locus-nav-scope > button.active { background: #667eea; border-color: #667eea; color: #fff; position: relative; }
+.locus-nav-scope > .locus-nav-more { margin-left: 0.5rem; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; }
+.locus-nav-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fff; color: #667eea; font-size: 0.7rem; font-weight: 700; line-height: 18px; }
+.locus-nav-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 0.5rem; }
+.locus-nav-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px;
+  background: rgba(102, 126, 234, 0.12); font-size: 0.78rem;
+}
+.locus-nav-chip button { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 0.95rem; line-height: 1; padding: 0 4px; opacity: 0.7; }
+.locus-nav-chip button:hover { opacity: 1; }
+.locus-nav-clear, .locus-nav-empty button { border: none; background: transparent; color: #667eea; cursor: pointer; font-size: 0.78rem; text-decoration: underline; }
+.locus-nav-empty { margin-top: 0.5rem; font-size: 0.8rem; }
+.locus-nav-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 0 2px; }

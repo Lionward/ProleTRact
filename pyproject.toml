@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proletract"
+dynamic = ["version"]
+description = "ProleTRact - interpretation and visualization of TandemTwister tandem-repeat VCFs"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "LicenseRef-BSD-3-Clause-Non-Commercial"
+license-files = ["LICENSE"]
+authors = [{ name = "Lion Ward Al Raei" }]
+keywords = ["tandem repeat", "VCF", "visualization", "bioinformatics", "genomics", "TandemTwister", "STR", "VNTR"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Framework :: FastAPI",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "pysam>=0.22",
+    "pydantic>=2.0",
+    "python-multipart>=0.0.6",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=12"]
+dev = ["pytest>=7", "httpx>=0.24", "build", "twine"]
+
+[project.urls]
+Homepage = "https://github.com/Lionward/ProleTRact"
+Repository = "https://github.com/Lionward/ProleTRact"
+Changelog = "https://github.com/Lionward/ProleTRact/blob/main/CHANGELOG.md"
+"Bug Tracker" = "https://github.com/Lionward/ProleTRact/issues"
+Preprint = "https://doi.org/10.64898/2026.01.28.702315"
+
+[project.scripts]
+proletract = "proletract.cli.main:main"
+
+[tool.setuptools]
+packages = ["proletract", "proletract.backend", "proletract.cli", "proletract.tools"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = { attr = "proletract.__version__" }
+
+[tool.setuptools.package-data]
+# the built web app is shipped so `pip install proletract && proletract` needs no Node.js
+proletract = ["frontend/build/**/*"]
+"proletract.backend" = ["data/*.json", "data/*.bed"]
+
+[tool.setuptools.exclude-package-data]
+proletract = ["frontend/build/**/*.map"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

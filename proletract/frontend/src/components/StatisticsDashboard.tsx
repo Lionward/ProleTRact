@@ -4,6 +4,7 @@ import axios from 'axios';
 import './StatisticsDashboard.css';
 import ExportMenu from './ExportMenu';
 import { exportToJSON, generateFilename } from '../utils/exportUtils';
+import { API_BASE } from '../lib/api';
 
 // Colorful palette for charts
 const COLOR_PALETTE = [
@@ -13,7 +14,6 @@ const COLOR_PALETTE = [
   '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'
 ];
 
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8502';
 
 interface StatisticsDashboardProps {
   vcfPath: string;

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import './FileBrowser.css';
 
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:8502';
+import { API_BASE } from '../lib/api';
 
 export type FileBrowserMode = 'file' | 'folder';
 

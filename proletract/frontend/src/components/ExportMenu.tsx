@@ -42,7 +42,6 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
         return;
       }
       
-      console.log('Exporting PNG:', { element, filename: generateFilename(filename, 'png') });
       await exportElementAsPNG(element, generateFilename(filename, 'png'));
       setIsOpen(false);
     } catch (error) {
@@ -67,7 +66,6 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
         return;
       }
       
-      console.log('Exporting SVG:', { element, filename: generateFilename(filename, 'svg') });
       exportElementAsSVG(element, generateFilename(filename, 'svg'));
       setIsOpen(false);
     } catch (error) {

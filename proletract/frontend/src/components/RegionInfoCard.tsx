@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import './RegionInfoCard.css';
 import './PopulationComparison.css'; // Reuse styles
 
 interface RegionInfoCardProps {
@@ -7,6 +8,16 @@ interface RegionInfoCardProps {
   stop: number;
   region?: string;
   currentAlleles?: string[];
+  gene?: string;
+  disease?: string;
+  inheritance?: string[];
+  /** Genotype verdict label and colour (catalog loci). */
+  verdictLabel?: string;
+  verdictColor?: string;
+  genotype?: string;
+  /** Secondary line, e.g. VCF ID and TandemTwister version. */
+  detail?: React.ReactNode;
+  badges?: React.ReactNode;
 }
 
 const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
@@ -14,8 +25,17 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
   pos,
   stop,
   region,
-  currentAlleles = []
+  currentAlleles = [],
+  gene,
+  disease,
+  inheritance,
+  verdictLabel,
+  verdictColor,
+  genotype,
+  detail,
+  badges,
 }) => {
+  const [copied, setCopied] = useState(false);
   // Generate database URLs for the current region
   const databaseUrls = useMemo(() => {
     const urls: { [key: string]: { url: string; icon: string; color: string } } = {};
@@ -54,7 +74,7 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
         
         // DECIPHER
         urls['DECIPHER'] = {
-          url: `https://www.deciphergenomics.org/browser#q/grch37:${chrom_no_chr}:${pos_range}`,
+          url: `https://www.deciphergenomics.org/browser#q/grch38:${chrom_no_chr}:${pos_range}`,
           icon: '🔍',
           color: 'linear-gradient(135deg, #A8E6CF 0%, #7FCDCD 100%)'
         };
@@ -86,42 +106,41 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
   const regionString = `${chr}:${pos}-${stop}`;
   const length = stop - pos + 1;
 
+  const copyRegion = () => {
+    navigator.clipboard?.writeText(regionString).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1200);
+    }).catch(() => undefined);
+  };
+
   return (
-    <div className="region-info-card-centered">
-      <div className="region-display-center">
-        <div className="region-main-display">
-          <div className="region-string">{regionString}</div>
-          <div className="region-length">{length.toLocaleString()} bp</div>
+    <div className="locus-header">
+      <div className="locus-header-main">
+        <div className="locus-header-title">
+          {gene && <h2 className="locus-header-gene">{gene}</h2>}
+          {verdictLabel && (
+            <span className="locus-header-verdict" style={{ background: verdictColor || '#64748B' }}>{verdictLabel}</span>
+          )}
+          {inheritance && inheritance.length > 0 && <span className="locus-header-inh">{inheritance.join('/')}</span>}
+          {badges}
+          {disease && <span className="locus-header-disease" title={disease}>{disease}</span>}
         </div>
-        {currentAlleles.length > 0 && (
-          <div className="region-alleles-center">
-            {currentAlleles.map((allele, idx) => (
-              <span key={idx} className="allele-badge-center">{allele}</span>
-            ))}
-          </div>
-        )}
+        <div className="locus-header-coords">
+          <button type="button" className="locus-header-region" onClick={copyRegion} title="Copy region">
+            {regionString}{copied ? ' ✓' : ''}
+          </button>
+          <span>{length.toLocaleString()} bp</span>
+          {genotype && <span>GT <strong>{genotype}</strong></span>}
+          {currentAlleles.map((a, i) => <span key={i} className="allele-badge-center">{a}</span>)}
+          {detail && <span className="locus-header-detail">{detail}</span>}
+        </div>
       </div>
-      
-      {/* Database Links Tags */}
       {Object.keys(databaseUrls).length > 0 && (
-        <div className="database-links-container">
-          <div className="database-links-label">View in External Databases:</div>
-          <div className="database-links-tags">
-            {Object.entries(databaseUrls).map(([name, { url, icon, color }]) => (
-              <a
-                key={name}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="database-link-tag"
-                style={{ background: color }}
-              >
-                <span className="database-link-icon">{icon}</span>
-                <span className="database-link-name">{name}</span>
-              </a>
-            ))}
-          </div>
-        </div>
+        <nav className="locus-header-links" aria-label="External databases">
+          {Object.entries(databaseUrls).map(([name, { url }]) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>
+          ))}
+        </nav>
       )}
     </div>
   );

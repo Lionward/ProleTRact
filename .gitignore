@@ -17,6 +17,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!proletract/frontend/src/lib/
 lib64/
 parts/
 sdist/
@@ -79,3 +80,7 @@ venv.bak/
 
 
 
+
+# Node / test artifacts
+node_modules/
+.pytest_cache/

@@ -1,0 +1,25 @@
+.threshold-gauge { position: relative; margin: 0.5rem 0 0.25rem; padding-top: 0; }
+.threshold-gauge:not(.compact) { padding-top: 0.25rem; }
+.gauge-markers { position: relative; height: 34px; }
+.gauge-marker { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.gauge-marker-label {
+  font-size: 0.72rem; font-weight: 600; white-space: nowrap; padding: 1px 6px; border-radius: 4px;
+  border: 2px solid; background: var(--background-secondary, #23242d); color: var(--text-primary, #f3f4f6);
+}
+.gauge-marker-pin { width: 2px; height: 8px; }
+.gauge-bar {
+  position: relative; height: 16px; border-radius: 4px; overflow: hidden;
+  background: var(--background-tertiary, #2a2b35); border: 1px solid var(--border-color, rgba(102,126,234,0.2));
+}
+.threshold-gauge.compact .gauge-bar { height: 10px; min-width: 120px; }
+.gauge-band { position: absolute; top: 0; bottom: 0; opacity: 0.75; }
+.gauge-line { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--text-primary, #f3f4f6); box-shadow: 0 0 0 1px rgba(0,0,0,0.5); }
+.gauge-tick-marker { position: absolute; top: -1px; bottom: -1px; width: 3px; margin-left: -1.5px; background: var(--text-primary, #f3f4f6); box-shadow: 0 0 0 1px rgba(0,0,0,0.6); }
+.gauge-axis { position: relative; height: 16px; margin-top: 2px; }
+.gauge-axis-label { position: absolute; transform: translateX(-50%); font-size: 0.7rem; color: var(--text-muted, #9ca3af); }
+.gauge-axis-label:first-child { transform: none; }
+.gauge-axis-label.end { transform: translateX(-100%); }
+.gauge-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.72rem; color: var(--text-secondary, #d1d5db); margin-top: 0.25rem; }
+.gauge-legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+.gauge-legend-swatch { width: 10px; height: 10px; border-radius: 2px; opacity: 0.8; display: inline-block; }
+.gauge-legend-unit { margin-left: auto; color: var(--text-muted, #9ca3af); font-style: italic; }
