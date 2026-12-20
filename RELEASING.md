@@ -20,7 +20,7 @@ For dry runs, do the same on test.pypi.org with environment `testpypi`. Then cre
 1. Set the version in `proletract/__init__.py` (`__version__`). The package version is read from it.
 2. In `CHANGELOG.md`, move the entries from `[Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, and write `release-notes/vX.Y.Z.md`.
 3. Run the tests: `pytest -q` (backend) and `cd proletract/frontend && CI=true npx react-scripts test --watchAll=false`.
-4. Optional dry run: in GitHub *Actions* → *publish* → *Run workflow*. This builds the app and the package, tests the wheel on Python 3.9–3.13, and uploads to TestPyPI. Check it with `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple proletract==X.Y.Z`.
+4. Optional dry run: in GitHub *Actions* → *publish* → *Run workflow*. This builds the app and the package, tests the wheel on Python 3.10–3.14, and uploads to TestPyPI. Check it with `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple proletract==X.Y.Z`.
 5. Merge to `main`, then tag and push:
    ```bash
    git tag -a vX.Y.Z -m "ProleTRact X.Y.Z"

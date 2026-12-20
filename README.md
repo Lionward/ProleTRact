@@ -17,7 +17,7 @@
 </ul>
 
 <h2>Installation</h2>
-<p><strong>Requirements:</strong> Python 3.9–3.13 on Linux or macOS. Node.js is <em>not</em> needed: the package includes the built web app.</p>
+<p><strong>Requirements:</strong> Python 3.10–3.14 on Linux or macOS. Node.js is <em>not</em> needed: the package includes the built web app.</p>
 <p>Install from PyPI:</p>
 <pre><code>pip install proletract
 proletract                 # opens http://localhost:8502</code></pre>
@@ -168,12 +168,22 @@ proletract --index-cohort cohort_dir/ --export-matrix matrix.tsv   # long locus 
 <p>If you use TandemTwister/ProleTRact in your research or analysis, please cite our work as follows:</p>
 
 <blockquote>
-  <strong>TandemTwister: Scalable genotyping and advanced visualization of tandem repeats</strong><br>
-  Al Raei LW, Ghareghani M, Moeinzadeh H, Vingron M<br>
-  bioRxiv 2026.01.28.702315; doi: <a href="https://doi.org/10.64898/2026.01.28.702315">https://doi.org/10.64898/2026.01.28.702315</a><br>
-  <a href="https://www.biorxiv.org/content/10.64898/2026.01.28.702315v1">Preprint</a> |
-  <a href="https://github.com/Lionward/tandemtwister">GitHub Repository</a>
+  <strong>TandemTwister: scalable genotyping and advanced visualization of tandem repeats</strong><br>
+  Al Raei LW, Ghareghani M, Moeinzadeh MH, Vingron M<br>
+  <em>NAR Genomics and Bioinformatics</em> 2026; 8(3): lqag096. doi: <a href="https://doi.org/10.1093/nargab/lqag096">10.1093/nargab/lqag096</a><br>
+  <a href="https://academic.oup.com/nargab/article/8/3/lqag096/8762129">Article</a> |
+  <a href="https://github.com/Lionward/tandemtwister">TandemTwister on GitHub</a>
 </blockquote>
+<pre><code>@article{alraei2026tandemtwister,
+  title   = {TandemTwister: scalable genotyping and advanced visualization of tandem repeats},
+  author  = {Al Raei, Lion Ward and Ghareghani, Maryam and Moeinzadeh, M-Hossein and Vingron, Martin},
+  journal = {NAR Genomics and Bioinformatics},
+  volume  = {8},
+  number  = {3},
+  pages   = {lqag096},
+  year    = {2026},
+  doi     = {10.1093/nargab/lqag096}
+}</code></pre>
 
 
 

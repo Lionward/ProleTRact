@@ -8,10 +8,14 @@ All notable changes to ProleTRact are documented in this file.
 
 Release notes: [release-notes/v2.0.0.md](release-notes/v2.0.0.md)
 
+### Documentation
+- Citation updated to the published article: NAR Genomics and Bioinformatics 2026; 8(3): lqag096 (doi:10.1093/nargab/lqag096).
+
 ### Packaging
 - `pyproject.toml` (setuptools) and `MANIFEST.in` are now in the repository. The wheel includes the built web app (without source maps), the STRchive catalog and the gnomAD background.
 - `proletract` serves the bundled web app on one port (8502) when the frontend development setup (`frontend/node_modules`) is not present, so a pip install needs no Node.js. `proletract --install-deps` keeps the two-server development setup.
 - `proletract --version`; optional extras `parquet` and `dev`.
+- Requires Python 3.10 or newer (3.9 reached end of life in October 2025); tested on 3.10–3.14.
 - `run.sh`: starts the backend and the React dev server together (ports via `BACKEND_PORT` / `FRONTEND_PORT`, `--no-reload`, `--open`), installs the frontend dependencies on first run, and stops both on Ctrl+C.
 - GitHub Actions workflow `.github/workflows/publish.yml` builds the web app, runs the tests and publishes to PyPI (trusted publishing) when a `v*` tag is pushed. See `RELEASING.md`.
 

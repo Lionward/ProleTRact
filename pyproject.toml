@@ -7,7 +7,7 @@ name = "proletract"
 dynamic = ["version"]
 description = "ProleTRact - interpretation and visualization of TandemTwister tandem-repeat VCFs"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "LicenseRef-BSD-3-Clause-Non-Commercial"
 license-files = ["LICENSE"]
 authors = [{ name = "Lion Ward Al Raei" }]
@@ -18,11 +18,11 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Framework :: FastAPI",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
@@ -43,7 +43,7 @@ Homepage = "https://github.com/Lionward/ProleTRact"
 Repository = "https://github.com/Lionward/ProleTRact"
 Changelog = "https://github.com/Lionward/ProleTRact/blob/main/CHANGELOG.md"
 "Bug Tracker" = "https://github.com/Lionward/ProleTRact/issues"
-Preprint = "https://doi.org/10.64898/2026.01.28.702315"
+Paper = "https://doi.org/10.1093/nargab/lqag096"
 
 [project.scripts]
 proletract = "proletract.cli.main:main"
