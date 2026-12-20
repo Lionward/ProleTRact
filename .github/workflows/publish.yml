@@ -1,0 +1,101 @@
+# Build the web app and the Python package, test the wheel, and publish to PyPI
+# when a version tag (v*) is pushed. Uses PyPI trusted publishing (no API token):
+# on pypi.org, project "proletract" -> Settings -> Publishing -> add a GitHub publisher
+# (owner Lionward, repository ProleTRact, workflow publish.yml, environment pypi).
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:        # manual run: builds and tests, publishes only to TestPyPI
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: proletract/frontend/package-lock.json
+      - name: Build the web app
+        working-directory: proletract/frontend
+        env:
+          CI: "false"                 # eslint warnings must not fail the build
+          GENERATE_SOURCEMAP: "false"
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('proletract/__init__.py').read()).group(1))")
+          test "v$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != package version $v"; exit 1; }
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Install the wheel and run the tests against it
+        run: |
+          python -m pip install dist/*.whl pytest httpx
+          proletract --version
+          # outside the checkout, so `import proletract` is the installed wheel
+          mkdir /tmp/wheeltest && cp -r tests test_vcfs /tmp/wheeltest/
+          cd /tmp/wheeltest && python -m pytest -q tests
+
+  publish-testpypi:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
