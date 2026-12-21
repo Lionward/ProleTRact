@@ -2,8 +2,6 @@
 
 All notable changes to ProleTRact are documented in this file.
 
-## [Unreleased]
-
 ## [2.0.0] - 2026-12-19
 
 Release notes: [release-notes/v2.0.0.md](release-notes/v2.0.0.md)
