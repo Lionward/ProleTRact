@@ -120,6 +120,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         sample = header.samples[0] if header.samples else None
         has_dp = "DP" in header.formats
         has_meth = "MF" in header.formats
+        has_hpm = "HPM" in header.info
 
         n = 0
         no_call = 0
@@ -143,6 +144,14 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         ploidy_seen = Counter()
         auto_depth: List[float] = []
         x_depth: List[float] = []
+        hp_loci = 0          # 1 bp motif loci
+        hp_called = 0
+        hp_het = 0
+        hp_hpm: List[float] = []
+        hp_delta: List[int] = []
+        ns_loci = 0          # NOT_SPANNING > 0 (TandemTwister >= v0.4.1)
+        ns_reads = 0
+        ns_top: List[Dict[str, Any]] = []
 
         for rec in vcf.fetch():
             n += 1
@@ -159,6 +168,15 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
             motifs = motif_list(rec)
             ml = max((len(m) for m in motifs), default=0)
             motif_len[ml if ml <= 10 else 11] += 1
+            is_hp = ml == 1 and len(motifs) == 1
+            if is_hp:
+                hp_loci += 1
+            ns = to_number(info_get(rec, "NOT_SPANNING"))
+            if ns:
+                ns_loci += 1
+                ns_reads += int(ns)
+                ns_top.append({"region": f"{chrom}:{start0}-{end}", "chrom": chrom, "start": start0, "end": end,
+                               "not_spanning": int(ns), "motif": motifs[0] if motifs else None})
 
             if not rec.samples:
                 no_call += 1
@@ -190,6 +208,14 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
                 zyg["hom_ref" if known[0] == ref_bp else "hom_alt"] += 1
             elif len(known) == 2:
                 zyg["het"] += 1
+            if is_hp and known:
+                hp_called += 1
+                if len(known) == 2 and known[0] != known[1]:
+                    hp_het += 1
+                hp_delta.extend(x - ref_bp for x in set(known))
+                h = to_number(info_get(rec, "HPM"))
+                if h is not None:
+                    hp_hpm.append(float(h))
 
             # sex check on non-PAR chrX / chrY
             c = chrom if chrom.startswith("chr") else f"chr{chrom}"
@@ -324,8 +350,35 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
             "min_cpg_calls": methmod.MIN_CPG_CALLS, "min_reads": methmod.MIN_READS,
         }
 
+    homopolymer = None
+    if hp_loci:
+        homopolymer = {
+            "loci": hp_loci, "called": hp_called, "het": hp_het,
+            "het_share": round(hp_het / hp_called, 4) if hp_called else None,
+            "with_hpm": len(hp_hpm), "model_in_header": has_hpm,
+            "hpm_median": round(statistics.median(hp_hpm), 3) if hp_hpm else None,
+            "hpm_histogram": _hist(hp_hpm, [0, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]) if hp_hpm else [],
+            "delta_histogram": [{"delta": d, "n": c} for d, c in sorted(Counter(max(-5, min(5, x))
+                                                                         for x in hp_delta).items())],
+        }
+    ns_top.sort(key=lambda r: -r["not_spanning"])
+    if annotate:
+        for c in ns_top[:TOP_N]:
+            try:
+                a = annotate(c["chrom"], c["start"], c["end"])
+            except Exception:
+                a = None
+            if a:
+                c["gene"] = a.get("gene")
+    not_spanning = {"loci": ns_loci, "reads": ns_reads, "top": ns_top[:TOP_N]} if ns_loci else None
+    subcommand = None
+    if command:
+        m = re.search(r"tandemtwister\S*\s+(germline|somatic|assembly)\b", command, re.I)
+        subcommand = m.group(1).lower() if m else None
+
     result = {
         "run": {
+            "subcommand": subcommand,
             "sample": sample, "tt_version": version,
             "command": command, "sex_given": sex,
             "read_type": _flag(command, "-rt", "--reads_type"),
@@ -360,6 +413,8 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
                                      "x_ratio_male_max": X_RATIO_MALE_MAX,
                                      "x_ratio_female_min": X_RATIO_FEMALE_MIN}},
         "methylation": meth_summary,
+        "homopolymer": homopolymer,
+        "not_spanning": not_spanning,
     }
     if len(_cache) > 16:
         _cache.pop(next(iter(_cache)))

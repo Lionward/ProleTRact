@@ -115,3 +115,15 @@
 [data-theme="dark"] .qc-vote, [data-theme="dark"] .qc-status.neutral { background: #334155; color: #e2e8f0; }
 [data-theme="dark"] .qc-tip { background: #f8fafc; color: #0f172a; }
 [data-theme="dark"] .qc-check-title, [data-theme="dark"] .qc-change th { color: #cbd5e1; }
+
+/* homopolymer length change (TandemTwister >= v0.5.0) */
+.qc-hp-delta { display: flex; align-items: flex-end; gap: 6px; height: 96px; padding-top: 4px; }
+.qc-hp-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 1; min-width: 22px; height: 100%; }
+.qc-hp-bar { width: 70%; border-radius: 4px 4px 0 0; min-height: 2px; }
+.qc-hp-bar.con { background: #0891b2; }
+.qc-hp-bar.exp { background: #c2410c; }
+.qc-hp-bar.same { background: #94a3b8; }
+.qc-hp-n { font-size: 10px; color: #334155; font-weight: 600; }
+.qc-hp-x { font-size: 10px; color: #64748b; margin-top: 2px; }
+[data-theme="dark"] .qc-hp-n { color: #cbd5e1; }
+[data-theme="dark"] .qc-hp-x { color: #94a3b8; }

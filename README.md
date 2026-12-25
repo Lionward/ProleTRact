@@ -96,7 +96,7 @@ pytest -q tests
 # assembly cohort:     sim_cohort/assembly/   (Cohort (Assembly-based) mode / population folder)
 # each folder has a cohort.tsv manifest (superpopulation, sex, family)
 </code></pre>
-<p><code>test_vcfs/tt_v0.4.0/</code> holds a real TandemTwister v0.4.0 VCF (HG002, ONT, pathogenic loci, <code>-meth true</code>).</p>
+<p><code>test_vcfs/tt_v0.4.0/</code> holds a real TandemTwister v0.4.0 VCF (HG002, ONT, pathogenic loci, <code>-meth true</code>). <code>test_vcfs/tt_v0.6.0/</code> has somatic, molecule and homopolymer examples (see below).</p>
 <p>To try population mode, load one simulated sample (e.g. <code>sim_cohort/reads/SIM0003.vcf.gz</code>) as the VCF and <code>sim_cohort/reads</code> as the population folder.</p>
 <p>The population must be genotyped at the same loci as the sample (the same TandemTwister region BED). The sidebar shows how many of the sample's loci the population covers. At a locus the population does not cover, the Population tab says so and lists the loci that it does cover. For example, <code>test_vcfs/population_vcfs_test</code> (TandemTwister v2.0.1, 100 loci on chr1) shares no loci with <code>tt_v0.4.0/HG002_pathogenic_v0.4.0_meth.vcf.gz</code>, while <code>sim_cohort/reads</code> covers 68 of its 73.</p>
 
@@ -117,6 +117,34 @@ python -m proletract.tools.build_catalog STRchive-loci.json \
 </ul>
 <p>MF is a mean of soft probabilities. Unmethylated repeats in real ONT data sit around 25–30 % (HG002: median 28 %), so alleles are compared with the sample's own baseline (median and IQR over all well-covered alleles) and with the cohort at the same locus, not with a fixed cut-off. The Locus tab shows a methylation card with the alleles on a 0–100 % scale against the baseline and, with a population folder, the cohort's repeat size against 5mC (colour by size category or by sex). The Overview has a per-locus chart of both alleles, with flagged loci first. Flags also appear in the HTML report. Endpoint: <code>GET /api/population/locus-methylation</code>.</p>
 <p>To try it: <code>python -m proletract.tools.simulate_cohort --out test_vcfs/sim_cohort_meth --n-samples 60 --mode reads --meth</code> simulates X inactivation in females (some skewed) and methylated expansions, including a share of unmethylated FMR1/AFF2 full mutations.</p>
+
+<h2>Somatic mosaicism, reads and homopolymers (TandemTwister v0.6.0)</h2>
+<p>TandemTwister v0.6.0 writes side tables next to the VCF, with the same <code>-o</code> prefix. ProleTRact finds them automatically when you load <code>&lt;output&gt;.vcf.gz</code>:</p>
+<ul>
+  <li><strong><code>&lt;output&gt;.somatic.tsv.gz</code></strong> (<code>tandemtwister somatic</code>): one row per copy of each repeat. A <strong>Somatic</strong> tab appears with:
+    <ul>
+      <li>the outcome of every copy (mosaic, not mosaic, changed reads that are probably not mosaic, not tested), with the reason for each status;</li>
+      <li>the fraction of changed reads against −log10 p, with the <code>-sp</code> cutoff drawn;</li>
+      <li>the mosaic copies sorted by q, with the catalog gene;</li>
+      <li>the learned error model as a heatmap (motif size × repeat length, per change size and direction) and the wrong-haplotype-tag rate.</li>
+    </ul>
+    The VCF of a somatic run holds only the two inherited alleles, and the Locus page says so.</li>
+  <li><strong>Locus → <em>Somatic &amp; reads</em></strong>: one card per copy, with:
+    <ul>
+      <li>the read-length histogram around the inherited length, with changed reads coloured longer or shorter and drawn on one bp axis for both copies;</li>
+      <li>the fraction of changed reads with its 95% interval against the expected error fraction;</li>
+      <li>p, q, the phasing method and the reads by strand and base quality.</li>
+    </ul></li>
+  <li><strong><code>&lt;output&gt;.molecules.tsv.gz</code></strong> (<code>-mol true</code>, germline or somatic): every read at its repeat length per haplotype. Reads that end inside the repeat are drawn as ▸ at their minimum length. Reads that were not used are counted by reason (low MAPQ, supplementary, …).</li>
+  <li><strong>Homopolymer model</strong> (<code>-hpm</code>, v0.5.0, default for ONT/CLR): the Locus page shows the <code>HPM</code> posterior as a badge. It ranks calls but is too high as a probability. Sample QC has a homopolymer card (HPM distribution, share heterozygous, length change).</li>
+  <li><strong><code>NOT_SPANNING</code></strong> (v0.4.1): reads cut off inside the repeat. The Locus header warns that an allele may be longer than reported, and Sample QC lists the loci with the most such reads.</li>
+</ul>
+<p>Endpoints: <code>GET /api/vcf/somatic/status</code>, <code>/summary</code>, <code>/region</code>, <code>/error-model</code>. Each takes optional <code>somatic_path</code>, <code>molecules_path</code> and <code>error_model_path</code> for files that are not next to the VCF.</p>
+<p>Test data in <code>test_vcfs/tt_v0.6.0/</code>:</p>
+<ul>
+  <li><code>real_example/</code>: real v0.6.0 output from TandemTwister's test BAM. It has too few regions for an error model, so no copy is tested.</li>
+  <li><code>simulated/</code>: <em>simulated</em> files in the v0.6.0 layout, with mosaic expansions at HTT, DMPK, FXN and ATXN3, every status, and homopolymers with HPM. Regenerate them with <code>python -m proletract.tools.simulate_somatic test_vcfs/tt_v0.4.0/HG002_pathogenic_v0.4.0_meth.vcf.gz test_vcfs/tt_v0.6.0/simulated --ref GRCh38.fa --homopolymers catalog.bed</code>.</li>
+</ul>
 
 <h2>Population background and cohort statistics</h2>
 <p>Every allele at a catalog locus is placed in a reference population: its percentile among 18,511 gnomAD genomes, the share of population alleles at least as long, and a rarity class (very rare ≤0.1 %, rare ≤1 %, uncommon ≤5 %). The Pathogenicity panel shows the allele-size histogram per genetic ancestry group, with the clinical ranges and the sample's alleles drawn on it. The Pathogenic Overview has a percentile column, an ancestry selector and a "rare in population" filter.</p>

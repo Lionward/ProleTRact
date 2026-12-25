@@ -2,6 +2,27 @@
 
 All notable changes to ProleTRact are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **TandemTwister v0.6.0 somatic mode.** ProleTRact finds `<output>.somatic.tsv.gz`, `<output>.error_model.tsv` and `<output>.molecules.tsv.gz` next to the VCF.
+  - New **Somatic** tab:
+    - the outcome of every copy, with a plain-language reason for each status;
+    - the fraction of changed reads against −log10 p, with the `-sp` cutoff;
+    - the mosaic copies sorted by q, with the catalog gene;
+    - the learned error model as a heatmap, and the wrong-haplotype-tag rate.
+  - Locus → **Somatic & reads**:
+    - per copy, a read-length histogram around the inherited length (square-root scale, changed reads coloured longer/shorter, one bp axis for both copies);
+    - the fraction of changed reads with its 95% interval against the expected error fraction;
+    - p, q, the phasing method, and the reads by strand × base quality.
+  - The Locus page notes that a somatic-run VCF holds only the inherited alleles.
+- **Molecule table** (`-mol true`): every read at its repeat length per haplotype, reads that end inside the repeat as "≥ length" markers, and the unused reads counted by reason.
+- **Homopolymer model** (TandemTwister v0.5.0, `-hpm`): an `HPM` badge on the Locus page (explained as a ranking, not a calibrated probability), and a homopolymer card in Sample QC (HPM distribution, share heterozygous, length change). The somatic panel explains why the inherited length can differ from the VCF allele by about 1 bp.
+- **`NOT_SPANNING`** (TandemTwister v0.4.1): a Locus header warning that an allele may be longer than reported, and a Sample QC list of the loci with reads cut off inside the repeat.
+- Sample QC shows the TandemTwister subcommand (germline / somatic).
+- Endpoints `GET /api/vcf/somatic/status`, `/summary`, `/region` and `/error-model` (optional `somatic_path`, `molecules_path`, `error_model_path`). The molecule table is indexed by BGZF offset, so whole-genome tables are read per locus.
+- `proletract/tools/simulate_somatic.py` writes simulated v0.6.0 outputs. Test data are in `test_vcfs/tt_v0.6.0/` (real output from TandemTwister's test BAM, plus a simulated HG002 set); tests are in `tests/test_somatic.py`.
+
 ## [2.0.0] - 2026-12-19
 
 Release notes: [release-notes/v2.0.0.md](release-notes/v2.0.0.md)

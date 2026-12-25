@@ -13,6 +13,8 @@ import { motifColorMap as buildMotifColorMap } from '../lib/motifColors';
 import { API_BASE } from '../lib/api';
 import { LONG_ALLELE_BP, Block, buildSegments, collapseRuns, markersFor, parseMotifRange } from '../lib/trackLayout';
 import AlleleBarCanvas from './AlleleBarCanvas';
+import SomaticLocusPanel from './SomaticLocusPanel';
+import { SomaticStatus } from '../lib/somatic';
 
 
 interface RegionVisualizationProps {
@@ -20,21 +22,27 @@ interface RegionVisualizationProps {
   vcfPath: string;
   publicVcfFolder?: string;
   onRegionSelect?: (region: string) => void;
+  somaticStatus?: SomaticStatus | null;
 }
 
 const RegionVisualization: React.FC<RegionVisualizationProps> = ({ 
   region, 
   vcfPath,
   publicVcfFolder,
-  onRegionSelect
+  onRegionSelect,
+  somaticStatus
 }) => {
   const [record, setRecord] = useState<TRRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [availableRegions, setAvailableRegions] = useState<string[]>([]);
-  const [activeViewTab, setActiveViewTab] = useState<'sequence' | 'population'>('sequence');
+  const [activeViewTab, setActiveViewTab] = useState<'sequence' | 'population' | 'somatic'>('sequence');
   const [interpretation, setInterpretation] = useState<Interpretation | null>(null);
+  const hasSideTables = !!somaticStatus && (somaticStatus.has_somatic || somaticStatus.has_molecules);
+  useEffect(() => {
+    if (!hasSideTables && activeViewTab === 'somatic') setActiveViewTab('sequence');
+  }, [hasSideTables, activeViewTab]);
   const [viewMode, setViewMode] = useState<ViewMode>('sequence');
   const scrollPositionRef = useRef<number>(0);
 
@@ -227,6 +235,24 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
             <span className="deleted-badge" style={{ background: '#7C3AED' }}
               title={`Hypermethylated allele: ${interpretation.methylation.alleles.filter(a => a.status === 'hyper').map(a => `${a.label} ${Math.round((a.mean_5mC || 0) * 100)}%`).join(', ')}`}>5mC ↑</span>
           )}
+          {record.hpm != null && (
+            <span className="deleted-badge" style={{ background: '#0F766E' }}
+              title={`Homopolymer genotyped with the homopolymer model (-hpm). HPM ${record.hpm} is the posterior of this genotype under the model: it ranks calls (higher = more certain), but it is too high as a probability of being right. ONT reads of a homopolymer can all be off by the same 1 bp.`}>
+              HPM {record.hpm.toFixed(2)}
+            </span>
+          )}
+          {!!record.not_spanning && (
+            <span className="deleted-badge" style={{ background: '#B45309' }}
+              title={`${record.not_spanning} read${record.not_spanning > 1 ? 's' : ''} end inside the repeat and were not used: an allele may be longer than reported (common for large expansions).`}>
+              {record.not_spanning} read{record.not_spanning > 1 ? 's' : ''} end in repeat
+            </span>
+          )}
+          {record.somatic_run && (
+            <span className="deleted-badge" style={{ background: '#7C3AED' }}
+              title="VCF of tandemtwister somatic: it holds the two inherited alleles; mosaic lengths are in the Somatic & reads tab">
+              Somatic run
+            </span>
+          )}
           {interpretation?.methylation?.allele_specific && (
             <span className="deleted-badge" style={{ background: '#D97706' }} title="The two alleles differ in CpG methylation">Allele-specific 5mC</span>
           )}
@@ -252,6 +278,17 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
         >
           Population{!publicVcfFolder && <span className="view-tab-hint"> · not loaded</span>}
         </button>
+        {hasSideTables && (
+          <button
+            role="tab"
+            aria-selected={activeViewTab === 'somatic'}
+            className={`view-tab-button ${activeViewTab === 'somatic' ? 'active' : ''}`}
+            onClick={() => setActiveViewTab('somatic')}
+            title="TandemTwister v0.6.0: somatic mosaicism of each copy and every read at this locus"
+          >
+            {somaticStatus?.has_somatic ? 'Somatic & reads' : 'Reads'}
+          </button>
+        )}
       </div>
 
       {/* Keep all tabs mounted but hidden - prevents recalculation on tab switch */}
@@ -278,6 +315,22 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
         <PathogenicityPanel {...panelProps} part="details" />
         <AnnotationPanel region={region} />
       </div>
+
+      {hasSideTables && (
+        <div className={`view-tab-content ${activeViewTab === 'somatic' ? 'tab-active' : 'tab-hidden'}`}>
+          <SomaticLocusPanel
+            vcfPath={vcfPath}
+            region={region}
+            active={activeViewTab === 'somatic'}
+            somaticRun={record.somatic_run}
+            isHomopolymer={record.is_homopolymer}
+            vcfAlleleBp={[
+              record.missing_h1 || !record.alt_allele1 ? null : record.alt_allele1.length - 1,
+              record.ploidy === 1 || record.missing_h2 || !record.alt_allele2 ? null : record.alt_allele2.length - 1,
+            ]}
+          />
+        </div>
+      )}
 
       <div className={`view-tab-content ${activeViewTab === 'population' ? 'tab-active' : 'tab-hidden'}`}>
         <PopulationComparison 

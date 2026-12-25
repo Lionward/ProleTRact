@@ -39,6 +39,10 @@ export interface TRRecord {
   tt_version?: string | null;
   sample_sex?: 'male' | 'female' | null;
   hemizygous?: boolean; // male chrX/chrY outside the PARs
+  hpm?: number | null; // TandemTwister >= v0.5.0 homopolymer model posterior (ranks calls, not calibrated)
+  is_homopolymer?: boolean; // single 1 bp motif
+  not_spanning?: number; // TandemTwister >= v0.4.1: reads that end inside the repeat (allele may be longer)
+  somatic_run?: boolean; // VCF of `tandemtwister somatic`: only the inherited alleles
 }
 
 /** Repeat interval for catalog lookups (falls back to POS/stop for old backends). */

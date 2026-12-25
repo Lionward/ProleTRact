@@ -26,6 +26,7 @@ try:
     from . import cohort_index as cohortidx
     from . import methylation as methmod
     from . import qc as qcmod
+    from . import somatic as somaticmod
 except ImportError:  # running as a plain script (python main.py)
     from interpret import interpret_genotype, SUB_BANDS, CATEGORY_ORDER, run_length
     import background as refbg
@@ -36,6 +37,7 @@ except ImportError:  # running as a plain script (python main.py)
     import cohort_index as cohortidx
     import methylation as methmod
     import qc as qcmod
+    import somatic as somaticmod
 
 try:
     from .vcf_utils import (fetch_record, genotype, gt_string, allele_seq, per_hap,
@@ -114,6 +116,12 @@ def _common_fields(vcf, rec, ploidy: int) -> Dict[str, Any]:
         'tt_version': info['tt_version'],
         'sample_sex': info['sample_sex'],
         'hemizygous': is_hemizygous_locus(chrom, tr_start0 + 1, info['sample_sex']),
+        # TandemTwister >= v0.5.0: homopolymer model posterior (ranks calls, not calibrated)
+        'hpm': to_number(info_get(rec, 'HPM')),
+        'is_homopolymer': [len(m) for m in motif_list(rec)] == [1],
+        # TandemTwister >= v0.4.1: reads cut off inside the repeat (allele may be longer)
+        'not_spanning': int(to_number(info_get(rec, 'NOT_SPANNING')) or 0),
+        'somatic_run': info['somatic_run'],
     }
 
 
@@ -1006,6 +1014,79 @@ def get_sample_qc(vcf_path: str):
         return qcmod.sample_qc(vcf_path, annotate=_annotate)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"QC failed: {e}")
+
+
+def _somatic_files(vcf_path: str, somatic_path: Optional[str] = None,
+                   molecules_path: Optional[str] = None, error_model_path: Optional[str] = None) -> Dict[str, Optional[str]]:
+    if not Path(vcf_path).exists():
+        raise HTTPException(status_code=404, detail="VCF file not found")
+    return somaticmod.companion_paths(vcf_path, {"somatic": somatic_path, "molecules": molecules_path,
+                                                 "error_model": error_model_path})
+
+
+def _catalog_gene(chrom: str, start0: int, end: int) -> Optional[Dict[str, Any]]:
+    e = match_catalog(chrom, start0 + 1, end)
+    return {"gene": e.get("gene"), "catalog_id": e.get("id")} if e else None
+
+
+@app.get("/api/vcf/somatic/status")
+def get_somatic_status(vcf_path: str, somatic_path: Optional[str] = None, molecules_path: Optional[str] = None,
+                       error_model_path: Optional[str] = None):
+    """Which TandemTwister v0.6.0 side tables exist next to the VCF, and how the run was made."""
+    files = _somatic_files(vcf_path, somatic_path, molecules_path, error_model_path)
+    with pysam.VariantFile(vcf_path) as v:
+        command = re.sub(r"\s+", " ", qcmod._command(v.header) or "") or None
+        version = tt_version(v.header)
+    return {"files": files, "run": somaticmod.run_mode(command), "tt_version": version,
+            "has_somatic": files["somatic"] is not None, "has_molecules": files["molecules"] is not None,
+            "has_error_model": files["error_model"] is not None}
+
+
+@app.get("/api/vcf/somatic/summary")
+def get_somatic_summary(vcf_path: str, somatic_path: Optional[str] = None):
+    """Genome-wide summary of the somatic table: statuses, mosaic copies, fraction / q points."""
+    files = _somatic_files(vcf_path, somatic_path)
+    if not files["somatic"]:
+        raise HTTPException(status_code=404, detail="No somatic table (<output>.somatic.tsv.gz) found")
+    try:
+        return {"file": files["somatic"], **somaticmod.somatic_summary(files["somatic"], annotate=_catalog_gene)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not read the somatic table: {e}")
+
+
+@app.get("/api/vcf/somatic/region")
+def get_somatic_region(vcf_path: str, region: str, somatic_path: Optional[str] = None,
+                       molecules_path: Optional[str] = None, max_reads: int = 2000):
+    """Somatic rows (one per copy) and the reads of one locus. ``region`` is the locus as used by
+    /api/vcf/region (chr:pos-stop); the side tables are matched by the VCF ID."""
+    files = _somatic_files(vcf_path, somatic_path, molecules_path)
+    with pysam.VariantFile(vcf_path) as v:
+        rec = fetch_record(v, region)
+        if rec is None:
+            raise HTTPException(status_code=404, detail="Region not found")
+        chrom, start0, end = tr_interval(rec)
+        region_id = rec.id or f"{chrom}:{start0}-{end}"
+        cn = {"motifs": motif_list(rec)}
+    out: Dict[str, Any] = {"region_id": region_id, "somatic": None, "molecules": None, **cn}
+    try:
+        if files["somatic"]:
+            out["somatic"] = somaticmod.region_rows(files["somatic"], region_id, chrom, start0, end)
+        if files["molecules"]:
+            out["molecules"] = somaticmod.region_molecules(files["molecules"], region_id, limit=max(1, max_reads))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not read the side tables: {e}")
+    return out
+
+
+@app.get("/api/vcf/somatic/error-model")
+def get_somatic_error_model(vcf_path: str, error_model_path: Optional[str] = None):
+    files = _somatic_files(vcf_path, error_model_path=error_model_path)
+    if not files["error_model"]:
+        raise HTTPException(status_code=404, detail="No error model (<output>.error_model.tsv) found")
+    try:
+        return {"file": files["error_model"], **somaticmod.read_error_model(files["error_model"])}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not read the error model: {e}")
 
 
 @app.get("/api/vcf/statistics")

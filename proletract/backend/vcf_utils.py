@@ -269,6 +269,23 @@ def is_hemizygous_locus(chrom: str, pos: int, sex: Optional[str]) -> bool:
     return not any(s <= pos <= e for s, e in _PAR_HG38.get(c, []))
 
 
+def command_line(header) -> Optional[str]:
+    """TandemTwister's ##command line (None if missing)."""
+    try:
+        for rec in header.records:
+            if rec.key == "command" and rec.value:
+                return str(rec.value).strip()
+    except Exception:
+        pass
+    return None
+
+
+def is_somatic_run(header) -> bool:
+    """True for VCFs of ``tandemtwister somatic`` (v0.6.0+): they hold only the inherited alleles."""
+    c = command_line(header) or ""
+    return re.search(r"tandemtwister\S*\s+somatic\b", c, re.I) is not None
+
+
 def header_info(vcf) -> dict:
     h = vcf.header
-    return {"tt_version": tt_version(h), "sample_sex": sample_sex(h)}
+    return {"tt_version": tt_version(h), "sample_sex": sample_sex(h), "somatic_run": is_somatic_run(h)}

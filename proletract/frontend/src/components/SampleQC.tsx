@@ -15,7 +15,7 @@ export interface SampleQCData {
   run: {
     sample: string | null; tt_version: string | null; command: string | null; sex_given: string | null;
     read_type: string | null; catalog: string | null; reference: string | null; methylation: boolean;
-    depth_field: boolean; mode: 'reads' | 'assembly';
+    depth_field: boolean; mode: 'reads' | 'assembly'; subcommand?: string | null;
   };
   loci: number; called: number; no_call: number; partial_call: number; lowqual: number;
   zygosity: { hom_ref: number; het: number; hom_alt: number; no_call: number };
@@ -35,6 +35,16 @@ export interface SampleQCData {
   methylation: null | {
     alleles: number; reliable: number; baseline: { median: number; q1: number; q3: number; n: number } | null;
     histogram: Bin[]; min_cpg_calls: number; min_reads: number;
+  };
+  // TandemTwister >= v0.5.0 homopolymer model (-hpm)
+  homopolymer?: null | {
+    loci: number; called: number; het: number; het_share: number | null; with_hpm: number; model_in_header: boolean;
+    hpm_median: number | null; hpm_histogram: Bin[]; delta_histogram: Array<{ delta: number; n: number }>;
+  };
+  // TandemTwister >= v0.4.1 NOT_SPANNING
+  not_spanning?: null | {
+    loci: number; reads: number;
+    top: Array<{ region: string; chrom: string; start: number; end: number; not_spanning: number; motif: string | null; gene?: string | null }>;
   };
 }
 
@@ -120,6 +130,15 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
       out.push({ key: 'meth', title: 'CpG methylation', status: 'neutral', value: 'not run',
         detail: 'TandemTwister ≥ v0.4.0 with -meth true adds MF/MC/MR' });
     }
+    if (d.homopolymer && d.homopolymer.called > 0) {
+      const h = d.homopolymer;
+      const share = h.het_share ?? 0;
+      out.push({
+        key: 'hp', title: 'Homopolymers', status: share > 0.6 ? 'warning' : 'good',
+        value: `${pct(h.het, h.called, 0)} het`,
+        detail: `${fmt(h.called)} homopolymer calls${h.with_hpm ? ` · ${fmt(h.with_hpm)} with HPM (median ${h.hpm_median})` : ''}${share > 0.6 ? ' · many heterozygous calls: without phasing the homopolymer model calls too many' : ''}`,
+      });
+    }
     return out;
   }, [d, callRate]);
 
@@ -132,7 +151,7 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
           <h2>Sample QC</h2>
           <div className="qc-run">
             <strong>{d.run.sample || 'sample'}</strong>
-            {d.run.tt_version && <span>TandemTwister {d.run.tt_version}</span>}
+            {d.run.tt_version && <span>TandemTwister {d.run.tt_version}{d.run.subcommand ? ` ${d.run.subcommand}` : ''}</span>}
             {d.run.read_type && <span>{d.run.read_type} reads</span>}
             {d.run.mode === 'assembly' && <span>assembly</span>}
             <span>sex: {d.run.sex_given ? `${d.run.sex_given} (-s)` : 'not given'}</span>
@@ -208,6 +227,13 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
           </section>
         )}
       </div>
+
+      {(d.homopolymer || d.not_spanning) && (
+        <div className="qc-grid">
+          {d.homopolymer && <HomopolymerCard h={d.homopolymer} />}
+          {d.not_spanning && <NotSpanningCard ns={d.not_spanning} onOpen={onOpenRegion} />}
+        </div>
+      )}
 
       <details className="qc-card qc-catalog">
         <summary>Catalog composition <span className="qc-sub">{Object.entries(d.tr_type).map(([k, v]) => `${fmt(v)} ${k}`).join(' · ')} · {d.chromosomes.length} chromosomes</span></summary>
@@ -434,6 +460,58 @@ const SexCard: React.FC<{ sc: SampleQCData['sex_check'] }> = ({ sc }) => {
     </section>
   );
 };
+
+const HomopolymerCard: React.FC<{ h: NonNullable<SampleQCData['homopolymer']> }> = ({ h }) => {
+  const max = Math.max(1, ...h.delta_histogram.map(b => b.n));
+  return (
+    <section className="qc-card">
+      <h3>Homopolymers <span className="qc-sub">(1 bp motifs)</span></h3>
+      <p className="qc-sub">
+        {fmt(h.called)} of {fmt(h.loci)} called · {fmt(h.het)} heterozygous ({pct(h.het, h.called)}).
+        {h.with_hpm > 0
+          ? <> {fmt(h.with_hpm)} genotyped with the homopolymer model (HPM): the posterior ranks the calls but is too high as a probability. Some loci have all ONT reads off by the same 1 bp, and without phasing the model calls too many heterozygotes.</>
+          : <> No HPM field: the homopolymer model (-hpm, TandemTwister ≥ v0.5.0, default for ONT/CLR) was not used.</>}
+      </p>
+      {h.with_hpm > 0 && (
+        <>
+          <h4>HPM of the calls</h4>
+          <BinChart bins={h.hpm_histogram} unit="HPM" color={() => '#0F766E'} decimals={2} />
+        </>
+      )}
+      <h4>Allele length − reference (bp)</h4>
+      <div className="qc-hp-delta" role="img" aria-label={h.delta_histogram.map(b => `${b.delta} bp: ${b.n}`).join(', ')}>
+        {h.delta_histogram.map(b => (
+          <div key={b.delta} className="qc-hp-col" title={`${b.delta > 0 ? '+' : ''}${b.delta} bp: ${b.n} alleles`}>
+            <span className="qc-hp-n">{b.n}</span>
+            <div className={`qc-hp-bar ${b.delta < 0 ? 'con' : b.delta > 0 ? 'exp' : 'same'}`} style={{ height: `${(60 * b.n) / max}px` }} />
+            <span className="qc-hp-x">{b.delta > 0 ? '+' : ''}{b.delta}{Math.abs(b.delta) === 5 ? '+' : ''}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const NotSpanningCard: React.FC<{ ns: NonNullable<SampleQCData['not_spanning']>; onOpen?: (r: string) => void }> = ({ ns, onOpen }) => (
+  <section className="qc-card qc-change">
+    <h3>Reads that end inside the repeat</h3>
+    <p className="qc-sub">
+      {fmt(ns.loci)} loci have reads cut off inside the repeat ({fmt(ns.reads)} reads, NOT_SPANNING). They are not used,
+      so an allele there may be longer than reported: check large expansions.
+    </p>
+    <table>
+      <thead><tr><th>Locus</th><th className="num">Reads</th></tr></thead>
+      <tbody>
+        {ns.top.map(r => (
+          <tr key={r.region} className={onOpen ? 'clickable' : ''} onClick={() => onOpen?.(r.region)}>
+            <td>{r.gene && <span className="qc-gene">{r.gene}</span>}<span className="qc-region">{r.region}</span> <span className="qc-motif">{r.motif && r.motif.length > 10 ? `${r.motif.slice(0, 10)}…` : r.motif}</span></td>
+            <td className="num">{r.not_spanning}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+);
 
 const Vote: React.FC<{ v: string }> = ({ v }) => <span className={`qc-vote ${v}`}>{v}</span>;
 

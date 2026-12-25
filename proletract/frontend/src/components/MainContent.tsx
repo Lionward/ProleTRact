@@ -4,6 +4,10 @@ import RegionVisualization from './RegionVisualization';
 import SampleQC from './SampleQC';
 import PathogenicOverview from './PathogenicOverview';
 import CompareRuns from './CompareRuns';
+import SomaticOverview from './SomaticOverview';
+import axios from 'axios';
+import { API_BASE } from '../lib/api';
+import { SomaticStatus } from '../lib/somatic';
 import CohortModeView from './CohortModeView';
 import BookmarksPanel from './BookmarksPanel';
 import KeyboardShortcutsHelp from './KeyboardShortcutsHelp';
@@ -53,8 +57,20 @@ const MainContent: React.FC<MainContentProps> = ({
   getSessionData
 }) => {
   // A geneticist starts from the findings: the overview is the landing tab
-  const [activeTab, setActiveTab] = useState<'visualization' | 'statistics' | 'overview' | 'compare'>('overview');
+  const [activeTab, setActiveTab] = useState<'visualization' | 'statistics' | 'overview' | 'compare' | 'somatic'>('overview');
   useEffect(() => { if (vcfPath) setActiveTab('overview'); }, [vcfPath]);
+  // TandemTwister v0.6.0 side tables (somatic table, molecule table, error model) next to the VCF
+  const [somaticStatus, setSomaticStatus] = useState<SomaticStatus | null>(null);
+  useEffect(() => {
+    setSomaticStatus(null);
+    if (!vcfPath || mode !== 'individual') return;
+    let cancelled = false;
+    axios.get(`${API_BASE}/api/vcf/somatic/status`, { params: { vcf_path: vcfPath } })
+      .then(r => { if (!cancelled) setSomaticStatus(r.data); })
+      .catch(() => { /* older backend or no file: no somatic tab */ });
+    return () => { cancelled = true; };
+  }, [vcfPath, mode]);
+  const showSomaticTab = !!somaticStatus && (somaticStatus.has_somatic || somaticStatus.run.subcommand === 'somatic');
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const [currentPage, setCurrentPage] = useState<'main' | 'instructions' | 'features'>('main');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -325,6 +341,17 @@ const MainContent: React.FC<MainContentProps> = ({
                 <span className="tab-label">Sample QC</span>
                 {activeTab === 'statistics' && <div className="tab-indicator"></div>}
               </button>
+              {showSomaticTab && (
+                <button
+                  className={`tab-button modern ${activeTab === 'somatic' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('somatic')}
+                  title="Somatic mosaicism: repeats with another length in some of the cells (tandemtwister somatic)"
+                >
+                  <span className="tab-icon">◆</span>
+                  <span className="tab-label">Somatic</span>
+                  {activeTab === 'somatic' && <div className="tab-indicator"></div>}
+                </button>
+              )}
               <button
                 className={`tab-button modern ${activeTab === 'compare' ? 'active' : ''}`}
                 onClick={() => setActiveTab('compare')}
@@ -350,6 +377,17 @@ const MainContent: React.FC<MainContentProps> = ({
               />
             </div>
 
+            {showSomaticTab && (
+              <div className={`tab-content ${activeTab === 'somatic' ? 'tab-active' : 'tab-hidden'}`}>
+                <SomaticOverview
+                  vcfPath={vcfPath}
+                  active={activeTab === 'somatic'}
+                  status={somaticStatus}
+                  onOpenRegion={onRegionSelect ? (r) => { onRegionSelect(r); setActiveTab('visualization'); } : undefined}
+                />
+              </div>
+            )}
+
             <div className={`tab-content ${activeTab === 'compare' ? 'tab-active' : 'tab-hidden'}`}>
               <CompareRuns
                 vcfPath={vcfPath}
@@ -366,6 +404,7 @@ const MainContent: React.FC<MainContentProps> = ({
                     vcfPath={vcfPath}
                     publicVcfFolder={publicVcfFolder}
                     onRegionSelect={onRegionSelect}
+                    somaticStatus={somaticStatus}
                   />
                 </div>
               ) : (
