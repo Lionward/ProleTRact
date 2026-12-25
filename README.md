@@ -143,7 +143,7 @@ python -m proletract.tools.build_catalog STRchive-loci.json \
 <p>Test data in <code>test_vcfs/tt_v0.6.0/</code>:</p>
 <ul>
   <li><code>real_example/</code>: real v0.6.0 output from TandemTwister's test BAM. It has too few regions for an error model, so no copy is tested.</li>
-  <li><code>simulated/</code>: <em>simulated</em> files in the v0.6.0 layout, with mosaic expansions at HTT, DMPK, FXN and ATXN3, every status, and homopolymers with HPM. Regenerate them with <code>python -m proletract.tools.simulate_somatic test_vcfs/tt_v0.4.0/HG002_pathogenic_v0.4.0_meth.vcf.gz test_vcfs/tt_v0.6.0/simulated --ref GRCh38.fa --homopolymers catalog.bed</code>.</li>
+  <li><code>simulated/</code>: <em>simulated</em> files in the v0.6.0 layout, with mosaic expansions at HTT, DMPK, FXN and ATXN3, every status, and homopolymers with HPM.</li>
 </ul>
 
 <h2>Population background and cohort statistics</h2>

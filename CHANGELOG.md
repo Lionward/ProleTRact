@@ -2,7 +2,9 @@
 
 All notable changes to ProleTRact are documented in this file.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-25
+
+Release notes: [release-notes/v2.1.0.md](release-notes/v2.1.0.md)
 
 ### Added
 - **TandemTwister v0.6.0 somatic mode.** ProleTRact finds `<output>.somatic.tsv.gz`, `<output>.error_model.tsv` and `<output>.molecules.tsv.gz` next to the VCF.
@@ -21,7 +23,7 @@ All notable changes to ProleTRact are documented in this file.
 - **`NOT_SPANNING`** (TandemTwister v0.4.1): a Locus header warning that an allele may be longer than reported, and a Sample QC list of the loci with reads cut off inside the repeat.
 - Sample QC shows the TandemTwister subcommand (germline / somatic).
 - Endpoints `GET /api/vcf/somatic/status`, `/summary`, `/region` and `/error-model` (optional `somatic_path`, `molecules_path`, `error_model_path`). The molecule table is indexed by BGZF offset, so whole-genome tables are read per locus.
-- `proletract/tools/simulate_somatic.py` writes simulated v0.6.0 outputs. Test data are in `test_vcfs/tt_v0.6.0/` (real output from TandemTwister's test BAM, plus a simulated HG002 set); tests are in `tests/test_somatic.py`.
+- Test data are in `test_vcfs/tt_v0.6.0/` (real output from TandemTwister's test BAM, plus a simulated HG002 set); tests are in `tests/test_somatic.py`.
 
 ## [2.0.0] - 2026-12-19
 
