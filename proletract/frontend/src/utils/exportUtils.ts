@@ -1,6 +1,7 @@
 /**
  * Utility functions for exporting data and visualizations
  */
+import { notify } from '../lib/notify';
 
 /**
  * Export data to CSV format
@@ -10,7 +11,7 @@ export const exportToCSV = (
   filename: string = 'export.csv'
 ): void => {
   if (data.length === 0) {
-    alert('No data to export');
+    notify.info('There is no data to export.');
     return;
   }
 
@@ -71,7 +72,7 @@ export const exportToFASTA = (
   filename: string = 'sequences.fasta'
 ): void => {
   if (sequences.length === 0) {
-    alert('No sequences to export');
+    notify.info('There are no sequences to export.');
     return;
   }
 
@@ -96,6 +97,10 @@ export const exportToFASTA = (
  */
 type Html2Canvas = (element: HTMLElement, options?: any) => Promise<HTMLCanvasElement>;
 
+/** Background of the current theme, so text stays readable in an exported image. */
+const pageBackground = (): string =>
+  window.getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#ffffff';
+
 /**
  * Export element as PNG image
  */
@@ -111,15 +116,16 @@ export const exportElementAsPNG = async (
     const html2canvas: Html2Canvas = html2canvasModule.default || html2canvasModule;
     
     const canvas = await html2canvas(element, {
-      backgroundColor: options?.backgroundColor || '#ffffff',
+      backgroundColor: options?.backgroundColor || pageBackground(),
       scale: options?.scale || 2,
       logging: false,
       useCORS: true,
+      ignoreElements: (el: Element) => el.classList.contains('export-menu-container'),
     });
 
     canvas.toBlob((blob: Blob | null) => {
       if (!blob) {
-        alert('Failed to export image');
+        notify.error('The image could not be exported.');
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -134,9 +140,15 @@ export const exportElementAsPNG = async (
     }, 'image/png');
   } catch (error) {
     console.error('Error exporting PNG:', error);
-    alert('Failed to export image. Please ensure html2canvas is installed. Run: npm install html2canvas');
+    notify.error('The image could not be exported.');
   }
 };
+
+/** CSS text of the rules that apply now: media queries must not depend on where the file is opened. */
+const cssOf = (rules: CSSRuleList): string => Array.from(rules).map(rule => {
+  if (!(rule instanceof CSSMediaRule)) return rule.cssText;
+  return window.matchMedia(rule.conditionText).matches ? cssOf(rule.cssRules) : '';
+}).join('\n');
 
 /**
  * Export element as SVG
@@ -147,19 +159,33 @@ export const exportElementAsSVG = (
 ): void => {
   // Clone the element to avoid modifying the original
   const clonedElement = element.cloneNode(true) as HTMLElement;
-  
-  // Get computed styles and apply inline styles
-  const computedStyles = window.getComputedStyle(element);
+  // A cloned canvas is empty: put its picture in place
+  const canvases = Array.from(element.querySelectorAll('canvas'));
+  clonedElement.querySelectorAll('canvas').forEach((copy, i) => {
+    const image = document.createElement('img');
+    image.src = canvases[i].toDataURL('image/png');
+    image.className = copy.className;
+    image.setAttribute('style', `display: block; ${copy.getAttribute('style') || ''}`);
+    copy.replaceWith(image);
+  });
+  clonedElement.querySelectorAll('.export-menu-container').forEach(menu => menu.remove());
+  clonedElement.style.background = pageBackground();
+  clonedElement.style.lineHeight = '1.5'; // as on body, which is not part of the file
+  clonedElement.style.fontFamily = window.getComputedStyle(element).fontFamily;
+
+  // The file stands alone, so it carries the stylesheets of the page
   const style = document.createElement('style');
-  style.textContent = `
-    * {
-      font-family: ${computedStyles.fontFamily};
-      font-size: ${computedStyles.fontSize};
+  style.textContent = Array.from(document.styleSheets).map(sheet => {
+    try {
+      return cssOf(sheet.cssRules);
+    } catch {
+      return ''; // stylesheet of another origin
     }
-  `;
-  
+  }).join('\n');
+
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  svg.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || 'light');
   svg.setAttribute('width', element.offsetWidth.toString());
   svg.setAttribute('height', element.offsetHeight.toString());
   

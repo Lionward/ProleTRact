@@ -1,0 +1,19 @@
+.palette-scrim { position: fixed; inset: 0; z-index: 10010; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 1rem 1rem; background: var(--scrim); }
+.palette { display: flex; flex-direction: column; width: min(620px, 100%); max-height: 68vh; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-pop); }
+.palette-input { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); color: var(--text-muted); }
+.palette-input input { flex: 1; min-width: 0; padding: 0; border: none; background: transparent; color: var(--text-primary); font-size: var(--fs-lg); }
+.palette-input input:focus { box-shadow: none; outline: none; }
+.palette ul { margin: 0; padding: 0.35rem; overflow-y: auto; list-style: none; }
+.palette-group { padding: 0.55rem 0.65rem 0.25rem; color: var(--text-muted); font-size: var(--fs-sm); }
+.palette-item { display: flex; align-items: center; gap: 0.65rem; padding: 0.45rem 0.65rem; border-radius: var(--radius); cursor: pointer; font-size: var(--fs-md); }
+.palette-item > .icon { color: var(--text-muted); }
+.palette-item[aria-selected='true'] { background: var(--accent-soft); }
+.palette-item[aria-selected='true'] > .icon { color: var(--accent-text); }
+.palette-item[aria-disabled='true'] { cursor: default; opacity: 0.55; }
+.palette-label { font-weight: 500; white-space: nowrap; }
+.palette-label.mono { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.palette-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.palette-detail { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.palette-hint { margin-left: auto; flex: none; color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-xs); }
+.palette-empty { padding: 1rem 0.75rem 1.1rem; color: var(--text-secondary); font-size: var(--fs-md); }
+kbd { padding: 0.05rem 0.35rem; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-2); color: var(--text-muted); font-family: var(--font-sans); font-size: var(--fs-xs); }

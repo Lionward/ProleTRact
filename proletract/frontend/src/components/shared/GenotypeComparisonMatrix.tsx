@@ -22,11 +22,11 @@ const GenotypeComparisonMatrix: React.FC<GenotypeComparisonMatrixProps> = memo((
   
   // Get genotype info
   const getGenotypeInfo = (gt: string) => {
-    if (gt === '0/0') return { icon: '⚪', description: 'Homozygous Reference', color: '#10b981', bgColor: '#d1fae5' };
-    if (gt === '0/1') return { icon: '🟡', description: 'Heterozygous', color: '#f59e0b', bgColor: '#fef3c7' };
-    if (gt === '1/1') return { icon: '🟠', description: 'Homozygous Alternate', color: '#f97316', bgColor: '#ffedd5' };
-    if (gt === '1/2') return { icon: '🔴', description: 'Heterozygous Alternate', color: '#ef4444', bgColor: '#fee2e2' };
-    return { icon: '❓', description: 'Unknown', color: '#6b7280', bgColor: '#f3f4f6' };
+    if (gt === '0/0') return { description: 'Homozygous Reference', color: '#10b981', bgColor: '#d1fae5' };
+    if (gt === '0/1') return { description: 'Heterozygous', color: '#f59e0b', bgColor: '#fef3c7' };
+    if (gt === '1/1') return { description: 'Homozygous Alternate', color: '#f97316', bgColor: '#ffedd5' };
+    if (gt === '1/2') return { description: 'Heterozygous Alternate', color: '#ef4444', bgColor: '#fee2e2' };
+    return { description: 'Unknown', color: '#6b7280', bgColor: '#f3f4f6' };
   };
   
   // Calculate summary stats
@@ -72,7 +72,7 @@ const GenotypeComparisonMatrix: React.FC<GenotypeComparisonMatrixProps> = memo((
           return (
             <div key={gt} className="genotype-group">
               <div className="genotype-group-header">
-                <span className="genotype-icon">{info.icon}</span>
+                <span className="genotype-icon" style={{ width: 10, height: 10, borderRadius: '50%', background: info.color }} />
                 <span className="genotype-value">{gt}</span>
                 <span className="genotype-description">- {info.description}</span>
                 <span className="genotype-count">({samples.length} samples)</span>

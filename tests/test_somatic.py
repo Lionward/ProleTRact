@@ -5,6 +5,8 @@ test_vcfs/tt_v0.6.0/real_example: real TandemTwister v0.6.0 output (its test BAM
 the error model, so nothing is tested). test_vcfs/tt_v0.6.0/simulated: SIMULATED in the v0.6.0 layout
 with mosaic copies, every status and homopolymers.
 
+test_vcfs/tt_v0.8.1: real reads of HG002 with their sequences (-rs true).
+
 Run:  pytest -q tests/test_somatic.py
 """
 from pathlib import Path
@@ -142,3 +144,120 @@ def test_hpm_and_homopolymer_qc(client):
     v040 = REPO / "test_vcfs" / "tt_v0.4.0" / "HG002_pathogenic_v0.4.0_meth.vcf.gz"
     old = client.get("/api/vcf/qc", params={"vcf_path": str(v040)}).json()
     assert old["not_spanning"] is None
+
+
+# --- reads with their sequence (tandemtwister -rs, v0.8.1) ------------------------------------------
+
+READS = REPO / "test_vcfs" / "tt_v0.8.1" / "HG002_reads_v0.8.1.vcf.gz"
+
+
+def _reads(client, vcf, region, **params):
+    r = client.get("/api/vcf/reads", params={"vcf_path": str(vcf), "region": region, **params})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_reads_of_every_locus_agree_with_the_vcf(client):
+    import pysam
+    with pysam.VariantFile(str(READS)) as vcf:
+        records = [(r.id, r.alleles, r.samples[0]["GT"], r.samples[0]["DP"]) for r in vcf]
+    assert len(records) == 7
+    for region, alleles, gt, depth in records:
+        data = _reads(client, READS, region, per_group=1000)
+        assert data["available"] and data["has_sequences"]
+        groups = {g["key"]: g for g in data["groups"]}
+        depth = [int(d) for d in (depth if isinstance(depth, tuple) else (depth,))]
+        keys = ["1,2"] if "1,2" in groups else ["1", "2"]
+        assert [groups[k]["total"] for k in keys] == depth
+        for k, allele in zip(keys, gt):
+            reads = groups[k]["reads"]
+            assert len(reads) == groups[k]["total"]
+            assert alleles[allele] in {r["sequence"] for r in reads}  # HiFi: the allele is one of its reads
+            assert groups[k]["identical"] == sum(r["sequence"] == alleles[allele] for r in reads)
+            for r in reads:
+                assert r["length"] == len(r["sequence"]) - 1  # without the anchor base
+                assert len(r["motif_ids"]) == len([s for s in r["spans"].split("_") if s])
+
+
+def test_the_reads_that_are_sent_are_limited_and_cover_all_lengths(client):
+    region = "chr4:3074876-3074969"
+    everything = {g["key"]: g for g in _reads(client, READS, region, per_group=1000)["groups"]}
+    few = {g["key"]: g for g in _reads(client, READS, region, per_group=10)["groups"]}
+    for key, g in few.items():
+        assert len(g["reads"]) <= 10 and g["total"] == everything[key]["total"]
+        assert g["identical"] == everything[key]["identical"]
+        lengths = [r["length"] for r in everything[key]["reads"]]
+        assert {min(lengths), max(lengths)} <= {r["length"] for r in g["reads"]}
+
+
+def test_tables_without_sequences_still_load(client):
+    old = _reads(client, REAL / "exg.vcf.gz", "chr1:30824-30989")
+    assert old["available"] and not old["has_sequences"]
+    assert not _reads(client, REAL / "ex.vcf.gz", "chr1:30824-30989")["available"]
+    # and a table with the new columns works everywhere the old one did
+    region = client.get("/api/vcf/somatic/region", params={"vcf_path": str(READS), "region": "chr4:3074876-3074969"})
+    assert region.status_code == 200
+
+
+def test_a_motif_behind_the_last_base_of_a_read_is_left_out():
+    row = {"motif_path": "0x2,1x1", "spans": "(2-4)_(5-7)_(8-10)", "sequence": "TCAGCAG"}
+    assert somatic._motifs_in_read(row) == ("(2-4)_(5-7)", ["0", "0"])
+    assert somatic._motifs_in_read({"motif_path": ".", "spans": ".", "sequence": "T"}) == ("", [])
+
+
+# --- alleles changed by a model (STM, HPM_RUNS, v0.8.1) -------------------------------------------
+
+ONT = REPO / "test_vcfs" / "tt_v0.8.1" / "HG001_ont_v0.8.1.vcf.gz"
+ONT_OFF = REPO / "test_vcfs" / "tt_v0.8.1" / "HG001_ont_models_off.vcf.gz"
+
+
+def _region(vcf, region):
+    from proletract.backend.main import parse_record
+    record = parse_record(str(vcf), region)
+    assert record is not None
+    return record
+
+
+def test_changes_of_the_models_are_read():
+    merged = _region(ONT, "chr20:9787619-9787661")
+    assert merged["model_changes"] == {"stutter": {"posterior": 0.978, "lengths": [36, 34], "reads": [29, 7]}, "runs": None}
+    assert len(merged["alt_allele1"]) - 1 == len(merged["alt_allele2"]) - 1 == 36
+    runs = _region(ONT, "chr20:20140906-20140938")["model_changes"]["runs"]
+    assert runs == [[{"base": "T", "from": 9, "to": 8}], [{"base": "T", "from": 9, "to": 8}, {"base": "T", "from": 12, "to": 13}]]
+    one = _region(ONT, "chr20:5032326-5032672")["model_changes"]["runs"]
+    assert one == [[{"base": "T", "from": 22, "to": 21}], []]
+    for vcf, region in ((ONT, "chr20:126609-126675"), (READS, "chr4:3074876-3074969")):
+        assert _region(vcf, region)["model_changes"] == {"stutter": None, "runs": None}
+
+
+def test_qc_counts_the_changes_of_the_models(client):
+    qc = lambda p: client.get("/api/vcf/qc", params={"vcf_path": str(p)}).json()["models"]
+    m = qc(ONT)
+    assert m["stutter"] and m["homopolymer"] and m["recorded"]
+    assert (m["stutter_loci"], m["run_loci"], len(m["top"])) == (3, 5, 7)
+    assert m["top"][0]["region"] == "chr20:17497425-17497685"  # 260 and 266 bp
+    assert qc(ONT_OFF) is None and qc(READS) is None
+
+
+def test_v070_does_not_say_where_a_model_changed_an_allele():
+    from proletract.backend import qc
+    import pysam
+    header = pysam.VariantHeader()
+    ont = "tandemtwister germline -b x.bam -rt ONT"
+    assert qc._models_of_run(ont, "v0.7.0", header)["recorded"] is False
+    assert qc._models_of_run(ont, "v0.6.0", header) is None
+    assert qc._models_of_run(ont.replace("ONT", "CCS"), "v0.8.1", header) is None
+    only = qc._models_of_run("tandemtwister germline -rt CCS -stm true", "v0.8.1", header)
+    assert only["stutter"] and not only["homopolymer"]
+    assert qc._models_of_run("tandemtwister somatic -rt ONT", "v0.8.1", header) is None
+
+
+def test_compare_names_the_model_that_explains_a_difference(client):
+    res = client.get("/api/compare", params={"vcf_a": str(ONT), "vcf_b": str(ONT_OFF)}).json()
+    rows = {d["id"]: d for d in res["discordant"]}
+    assert rows["chr20:9787619-9787661"]["models"] == {"a": ["stutter"], "b": []}
+    assert rows["chr20:5032326-5032672"]["models"] == {"a": ["homopolymer"], "b": []}
+    assert rows["chr20:36930062-36930101"]["models"] == {"a": ["homopolymer", "stutter"], "b": []}
+    assert res["n_explained_by_models"] == res["n_discordant"] == 7
+    swapped = client.get("/api/compare", params={"vcf_a": str(ONT_OFF), "vcf_b": str(ONT)}).json()
+    assert all(d["models"]["b"] and not d["models"]["a"] for d in swapped["discordant"])

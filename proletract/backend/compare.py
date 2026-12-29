@@ -12,9 +12,9 @@ from typing import Any, Dict, List, Optional, Tuple
 import pysam
 
 try:
-    from .vcf_utils import genotype, allele_seq, motif_list, tr_interval
+    from .vcf_utils import alts_per_haplotype, genotype, model_changes, sample_seqs, motif_list, tr_interval
 except ImportError:  # pragma: no cover
-    from vcf_utils import genotype, allele_seq, motif_list, tr_interval
+    from vcf_utils import alts_per_haplotype, genotype, model_changes, sample_seqs, motif_list, tr_interval
 
 DIFF_BINS = [0, 1, 2, 5, 10, 20, 50, 100, 500]  # bp; last bin open
 
@@ -26,19 +26,20 @@ def _read_side(paths: List[str]) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, A
     for p in paths:
         with pysam.VariantFile(p) as v:
             meta["samples"] += list(v.header.samples)[:1]
+            per_haplotype = alts_per_haplotype(v.header)
             for rec in v.fetch():
                 chrom, s0, e = tr_interval(rec)
                 lid = f"{chrom}:{s0}-{e}"
                 gt, _ = genotype(rec.samples[0]) if rec.samples else ([None], False)
                 als = []
-                for g in gt:
-                    seq = allele_seq(rec, g)
+                for seq in sample_seqs(rec, gt, per_haplotype):
                     als.append(None if seq is None else (len(seq) - 1, hash(seq[1:])))
                 x = loci.get(lid)
                 if x is None:
                     m = motif_list(rec)
                     loci[lid] = {"chrom": chrom, "start": s0, "end": e, "motif": m[0] if m else None,
-                                 "alleles": als, "ref_len": len(rec.ref or "") - 1}
+                                 "alleles": als, "ref_len": len(rec.ref or "") - 1,
+                                 "models": model_changes(rec)}
                 else:  # second haplotype file
                     x["alleles"] = x["alleles"] + als
     return loci, meta
@@ -76,12 +77,33 @@ def _bin(d: int) -> str:
     return f"≥{DIFF_BINS[-1]}"
 
 
+def _models_behind(this: Dict[str, Any], other: Dict[str, Any]) -> List[str]:
+    """Models of one run that explain the difference: without their change, both runs have the same lengths."""
+    lengths = [x[0] for x in this["alleles"] if x is not None]
+    target = sorted(x[0] for x in other["alleles"] if x is not None)
+    stutter, runs = this["models"]["stutter"], this["models"]["runs"]
+    if len(lengths) != 2:
+        return []
+
+    def before_runs(values):
+        return [v - sum(r["to"] - r["from"] for r in (runs[i] if i < len(runs) else [])) for i, v in enumerate(values)]
+
+    if stutter and sorted(stutter["lengths"]) == target:
+        return ["stutter"]
+    if runs and sorted(before_runs(lengths)) == target:
+        return ["homopolymer"]
+    # both models: the VCF has the runs of the allele that was kept, not of the one that was given up
+    if stutter and runs and before_runs(lengths)[0] in target:
+        return ["homopolymer", "stutter"]
+    return []
+
+
 def compare(paths_a: List[str], paths_b: List[str], limit: int = 200) -> Dict[str, Any]:
     A, meta_a = _read_side(paths_a)
     B, meta_b = _read_side(paths_b)
     shared = [k for k in A if k in B]
     n_called_both = n_identical = n_len_equal = n_ploidy = 0
-    only_a_called = only_b_called = 0
+    only_a_called = only_b_called = n_explained = 0
     hist = {(_bin(lo)): 0 for lo in DIFF_BINS}
     discordant = []
     for lid in shared:
@@ -104,7 +126,10 @@ def compare(paths_a: List[str], paths_b: List[str], limit: int = 200) -> Dict[st
         hist[_bin(dmax)] += 1
         if dmax > 0 or ploidy_diff:
             k = len(a["motif"] or "") or 1
+            models = {"a": _models_behind(a, b), "b": _models_behind(b, a)}
+            n_explained += bool(models["a"] or models["b"])
             discordant.append({
+                "models": models,
                 "id": lid, "region": f"{a['chrom']}:{a['start'] + 1}-{a['end']}", "motif": a["motif"],
                 "len_a": [x[0] for x, _ in pairs], "len_b": [y[0] for _, y in pairs],
                 "max_diff_bp": dmax, "max_diff_units": round(dmax / k, 1), "ploidy_differs": ploidy_diff,
@@ -118,5 +143,6 @@ def compare(paths_a: List[str], paths_b: List[str], limit: int = 200) -> Dict[st
         "n_called_both": n_called_both, "n_called_only_a": only_a_called, "n_called_only_b": only_b_called,
         "n_identical_sequence": n_identical, "n_identical_length": n_len_equal, "n_ploidy_differs": n_ploidy,
         "length_diff_histogram": hist_list,
+        "n_explained_by_models": n_explained,
         "n_discordant": len(discordant), "discordant": discordant[:limit],
     }

@@ -1,0 +1,16 @@
+.welcome { max-width: 1040px; margin: 0 auto; padding: 1.5rem 0 2rem; color: var(--text-secondary); font-size: var(--fs-md); }
+.welcome h1 { color: var(--text-primary); font-size: 2rem; font-weight: 600; line-height: 1.25; }
+.welcome h2 { margin: 2.5rem 0 0.5rem; color: var(--text-primary); font-size: var(--fs-lg); font-weight: 600; }
+.welcome-lead { max-width: 65ch; margin-top: 0.6rem; font-size: var(--fs-lg); }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+.welcome-actions .ui-button { padding: 0.55rem 1rem; }
+.welcome .allele-tracks { margin-top: 0.9rem; }
+.welcome-recent { margin: 0; padding: 0; border-top: 1px solid var(--border); list-style: none; }
+.welcome-recent li { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+.welcome-recent-open { display: flex; flex: 1; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.55rem 0.4rem; background: transparent; color: var(--text-primary); font-size: var(--fs-md); text-align: left; }
+.welcome-recent-open:hover { background: var(--surface-3); }
+.welcome-recent-open .icon { color: var(--accent-text); }
+.welcome-recent-open strong { flex: none; max-width: 50%; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.welcome-recent-open span { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.welcome-recent-remove { display: inline-flex; padding: 0.4rem; background: transparent; color: var(--text-muted); }
+.welcome-recent-remove:hover { color: var(--text-primary); }

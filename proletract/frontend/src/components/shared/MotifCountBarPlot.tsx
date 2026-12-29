@@ -1,4 +1,5 @@
 import React, { memo, useMemo } from 'react';
+import Icon from '../Icon';
 import '../PopulationComparison.css';
 import { COLOR_PALETTE } from '../../lib/plotData';
 import { maxOf } from '../../lib/clusterStats';
@@ -178,7 +179,7 @@ const MotifCountBarPlot: React.FC<BarPlotProps> = memo(({ sequences, motifIdsLis
                       borderRadius: '4px'
                     }}
                   >
-                    🚨 Pathogenic Threshold
+                    <Icon name="warning" /> Pathogenic Threshold
                   </div>
                 </>
               );

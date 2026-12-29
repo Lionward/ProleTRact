@@ -1,5 +1,6 @@
 //implement the following: an option to add a folder where the population analysis is in the indiviudal mode, for the tab allele vs population where proleTRact shows normally genotype information, heatmap and stackplot. cluster plot and bar plot
 import React, { useEffect, useState, useMemo, memo, useRef } from 'react';
+import Icon from './Icon';
 import axios from 'axios';
 import './StatisticsDashboard.css';
 import ExportMenu from './ExportMenu';
@@ -119,7 +120,7 @@ const StatisticsDisplay: React.FC<StatisticsDisplayProps> = memo(({ stats }) => 
   return (
     <div className="statistics-dashboard" ref={dashboardRef}>
       <div className="statistics-header">
-        <h2>📊 VCF Statistics</h2>
+        <h2><Icon name="chart" /> VCF Statistics</h2>
         <ExportMenu
           elementRef={dashboardRef}
           filename="vcf_statistics"
@@ -151,7 +152,7 @@ const StatisticsDisplay: React.FC<StatisticsDisplayProps> = memo(({ stats }) => 
       {/* Genotype Distribution */}
       {sortedGenotypes.length > 0 && (
         <div className="statistics-section">
-          <h3>🧬 Genotype Distribution</h3>
+          <h3><Icon name="dna" /> Genotype Distribution</h3>
           <div className="genotype-metrics">
             {sortedGenotypes.slice(0, 6).map(([gt, count]) => {
               const percentage = ((count / stats.total_regions) * 100).toFixed(1);
@@ -207,7 +208,7 @@ const StatisticsDisplay: React.FC<StatisticsDisplayProps> = memo(({ stats }) => 
           {/* Motif Length Distribution */}
           <div className="chart-container">
             <h3>Distribution of Motif Sizes (All Motifs)</h3>
-            <p style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '-0.5rem', marginBottom: '1rem' }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '-0.5rem', marginBottom: '1rem' }}>
               Shows the count of individual motifs by size. Multiple motifs per region are counted separately.
             </p>
             <MotifLengthHistogram data={stats.motif_length_histogram} />

@@ -7,7 +7,7 @@ import {
 import './Somatic.css';
 
 /*
- * Locus page, "Somatic & reads" tab. Shows TandemTwister v0.6.0's side tables for one locus:
+ * Locus page: the Somatic tab, or below the reads when there is no somatic table. Shows TandemTwister v0.6.0's side tables for one locus:
  *  - the somatic table (one card per copy): status, read-length histogram around the inherited
  *    length, fraction of changed reads with its 95% interval against the expected error rate;
  *  - the molecule table (-mol true): every read at its repeat length, and why reads were not used.
@@ -332,7 +332,7 @@ const ReadStrip: React.FC<{ mol: MoleculeData; motifLen: number; rows: SomaticRo
     <section className="som-card">
       <div className="som-card-head">
         <div>
-          <h3>Reads at this locus</h3>
+          <h3>Length of every read</h3>
           <p className="som-sub">
             {used} reads used{ends ? `, ${ends} end inside the repeat` : ''}
             {notShown.length ? `, ${notShown.reduce((a, [, n]) => a + n, 0)} not used` : ''} (molecule table, <code>-mol true</code>).

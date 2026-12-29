@@ -224,34 +224,19 @@ def start_backend(port: int = 8502, host: str = "127.0.0.1", reload: bool = True
         "proletract.backend.main:app",
         "--host", host,
         "--port", str(port),
+        "--log-level", "warning",  # not a line for every request
     ]
     
     if reload:
         cmd.append("--reload")
     
-    process = subprocess.Popen(
-        cmd,
-        cwd=PACKAGE_DIR,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=env
-    )
+    # The server writes to this terminal. Never to a pipe that is not read: when it is full, the server stops.
+    process = subprocess.Popen(cmd, cwd=PACKAGE_DIR, env=env)
     
     # Wait a moment to check if it started successfully
     time.sleep(2)
     if process.poll() is not None:
-        stdout, stderr = process.communicate()
-        error_msg = stderr.decode() if stderr else stdout.decode() if stdout else "Unknown error"
-        print(f"❌ Backend failed to start:")
-        # Show relevant error message
-        if "Address already in use" in error_msg or "Errno 98" in error_msg:
-            print(f"   Port {port} is already in use")
-            process_info = get_port_process(port)
-            if process_info:
-                print(f"   Process using port: {process_info}")
-            print(f"   Use --backend-port to specify a different port")
-        else:
-            print(error_msg[:500])  # Print first 500 chars
+        print("❌ Backend failed to start, see the message above")
         return None
     
     return process
@@ -360,9 +345,7 @@ def start_frontend(port: int = 3000, install_deps: bool = False, use_build: bool
     process = subprocess.Popen(
         ["npm", "start"],
         cwd=FRONTEND_DIR,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE
+        env=env
     )
     
     return process

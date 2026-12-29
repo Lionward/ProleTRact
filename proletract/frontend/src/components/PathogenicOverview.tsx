@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Icon from './Icon';
 import axios from 'axios';
 import ThresholdGauge from './ThresholdGauge';
 import ThresholdMap from './ThresholdMap';
@@ -167,10 +168,10 @@ const PathogenicOverview: React.FC<PathogenicOverviewProps> = ({ vcfPath, active
         <div className="overview-actions">
           <a className="overview-export" target="_blank" rel="noopener noreferrer"
             href={`${API_BASE}/api/vcf/report?vcf_path=${encodeURIComponent(vcfPath)}&population=${population}`}
-            title="One-page report of this sample (opens in a new tab; print it to PDF)">📄 Report</a>
+            title="One-page report of this sample (opens in a new tab; print it to PDF)"><Icon name="file" /> Report</a>
           <a className="overview-export" href={`${API_BASE}/api/vcf/report?vcf_path=${encodeURIComponent(vcfPath)}&population=${population}&format=tsv`}
-            title="One row per locus and allele, for LIMS import">⬇ TSV</a>
-          <button className="overview-export" onClick={exportRows}>⬇ CSV</button>
+            title="One row per locus and allele, for LIMS import"><Icon name="download" /> TSV</a>
+          <button className="overview-export" onClick={exportRows}><Icon name="download" /> CSV</button>
         </div>
       </div>
 
@@ -228,7 +229,7 @@ const PathogenicOverview: React.FC<PathogenicOverviewProps> = ({ vcfPath, active
                 <td className="overview-units">
                   {r.alleles.length === 0 ? '—' : r.alleles.map((a, i) => (
                     <span key={i} className="overview-unit" style={{ color: CATEGORY_COLOR[a.category] }}
-                      title={`${CATEGORY_LABEL[a.category] || a.category}${a.longest_pure != null ? `, longest pure run ${a.longest_pure}` : ''}${a.n_interruptions ? `, ${a.n_interruptions} interruption(s)` : ''}${a.note ? ` — ${a.note}` : ''}`}>
+                      title={`${CATEGORY_LABEL[a.category] || a.category}${a.longest_pure != null ? `, longest pure run ${a.longest_pure}` : ''}${a.n_interruptions ? `, ${a.n_interruptions} interruption${a.n_interruptions === 1 ? '' : 's'}` : ''}${a.note ? ` — ${a.note}` : ''}`}>
                       {a.units ?? '·'}
                     </span>
                   ))}

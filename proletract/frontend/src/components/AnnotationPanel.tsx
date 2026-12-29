@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Icon from './Icon';
 import './AnnotationPanel.css';
 
 export interface Annotation {
@@ -116,7 +117,7 @@ const AnnotationPanel: React.FC<AnnotationPanelProps> = ({ region, onAnnotationC
         onClick={() => setIsOpen(!isOpen)}
         title="Add annotation"
       >
-        <span className="annotation-icon">📝</span>
+        <span className="annotation-icon"><Icon name="note" /></span>
         <span className="annotation-label">Annotations</span>
         {regionAnnotations.length > 0 && (
           <span className="annotation-count">{regionAnnotations.length}</span>
@@ -131,7 +132,7 @@ const AnnotationPanel: React.FC<AnnotationPanelProps> = ({ region, onAnnotationC
               className="annotation-close-button"
               onClick={() => setIsOpen(false)}
             >
-              ✕
+              <Icon name="close" />
             </button>
           </div>
 
@@ -211,7 +212,7 @@ const AnnotationPanel: React.FC<AnnotationPanelProps> = ({ region, onAnnotationC
                   onClick={() => handleDeleteAnnotation(annotation.id)}
                   title="Delete annotation"
                 >
-                  🗑️
+                  <Icon name="trash" />
                 </button>
               </div>
               {annotation.comment && (

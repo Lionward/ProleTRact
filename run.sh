@@ -51,17 +51,23 @@ fi
 
 # ---- start both, stop both on exit
 PIDS=()
+stop_tree() {   # a process and all its descendants (uvicorn worker, npx → react-scripts → webpack)
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do stop_tree "$child"; done
+  kill -TERM "$1" 2>/dev/null || true
+}
 cleanup() {
   trap - INT TERM EXIT
   echo
   echo "🛑 Stopping ProleTRact…"
   for pid in "${PIDS[@]}"; do
-    pkill -TERM -P "$pid" 2>/dev/null || true   # children (uvicorn reloader worker, webpack)
-    kill -TERM "$pid" 2>/dev/null || true
+    stop_tree "$pid"
   done
   wait 2>/dev/null || true
 }
-trap cleanup INT TERM EXIT
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 echo "🚀 Backend  → http://$HOST:$BACKEND_PORT  (API docs: /docs)"
 (cd "$ROOT" && exec "$PYTHON" -m uvicorn proletract.backend.main:app \
@@ -78,5 +84,8 @@ PIDS+=($!)
 
 echo "Press Ctrl+C to stop both."
 # exit (and stop the other one) as soon as either server stops
-wait -n "${PIDS[@]}"
+# (polling: `wait -n` needs bash 4.3, macOS ships 3.2)
+while kill -0 "${PIDS[0]}" 2>/dev/null && kill -0 "${PIDS[1]}" 2>/dev/null; do
+  sleep 1
+done
 echo "⚠️  One of the servers exited."

@@ -2,6 +2,34 @@
 
 All notable changes to ProleTRact are documented in this file.
 
+## [2.2.0] - 2026-12-29
+
+Release notes: [release-notes/v2.2.0.md](release-notes/v2.2.0.md)
+
+### Added
+- **Read view** (Locus → Reads): the motifs and bases of every read below the allele it supports, on one scale. Also reads that end inside the repeat, and reads used for no allele. Needs TandemTwister v0.8.1 with `-rs true`. Endpoint `GET /api/vcf/reads`.
+- **Alleles corrected by a model** (TandemTwister v0.8.1, ONT and CLR reads): the locus page, the read view and Sample QC show where the stutter model made two alleles one, and where the homopolymer model set the length of a run. Compare Runs names the model when it explains a difference.
+- **Batch export** (Export, at the top): figures, a CSV table and HTML reports of many loci and samples in one ZIP file.
+- **Figures**: every allele plot can be saved as SVG or 300 dpi PNG, sized for a journal column, a page or a slide.
+- **Quick search** (⌘K or `/`): genes, diseases, positions, bookmarks and pages.
+- A new welcome screen, and an illustrated [getting-started guide](docs/getting-started.md) with example data.
+- Test data in `test_vcfs/tt_v0.8.1/` (real reads of HG002 and HG001).
+
+### Changed
+- **New interface**, in light and dark: one header with search, bookmarks, sessions and export, a simpler sidebar, and messages in the page instead of browser pop-ups.
+- **Locus page**: verdict, sizes and threshold at the top; one size plot with gnomAD and the clinical ranges; reference and alleles on one scale, from the whole allele down to single bases.
+- **Cohort page**: the tabs Locus, Outlier scan and Trios, with the same plots and motif colours as the locus page.
+- Large cohorts open faster: a locus of 1,000 simulated people takes about 3 seconds instead of 17.
+
+### Fixed
+- **ProleTRact could freeze after about a thousand requests** when it was started with the `proletract` command: its log went to a pipe that was never read. All earlier versions have this problem.
+- **Files from TandemTwister before v0.4.0 and from v2.0.x: sizes and structures can change.** These files list one ALT per haplotype. ProleTRact showed the reference instead when the genotype was `0`, and now shows the ALT sequence. It affects the locus and cohort pages, the interpretation, Sample QC and Compare Runs. Files from v0.4.0 on are read as before.
+- Sizes in bp were one too small in files without an anchor base.
+- The anchor base was drawn as an interruption, and position labels of the ruler could be wrong.
+- Searching for a gene in a cohort could open another one (ATXN10 for ATXN1).
+- Reloading a cohort folder now finds new files.
+- `run.sh` stopped right after the start with the bash of macOS, and could leave the web server running.
+
 ## [2.1.0] - 2026-12-25
 
 Release notes: [release-notes/v2.1.0.md](release-notes/v2.1.0.md)

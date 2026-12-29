@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Icon from './Icon';
 import axios from 'axios';
 import './FileBrowser.css';
 
@@ -155,7 +156,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
             className="file-browser-breadcrumb-item"
             onClick={() => handleNavigate('')}
           >
-            📁 Roots
+            <Icon name="folder" /> Roots
           </button>
           {currentPath && (
             <>
@@ -171,7 +172,6 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
         <div className="file-browser-content">
           {loading && (
             <div className="file-browser-loading">
-              <span className="spinner" />
               <span>Loading...</span>
             </div>
           )}
@@ -188,7 +188,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
                   className="file-browser-item file-browser-item-dir"
                   onClick={() => handleNavigate(parent)}
                 >
-                  <span className="file-browser-icon">📂</span>
+                  <span className="file-browser-icon"><Icon name="folder" /></span>
                   <span>..</span>
                 </button>
               )}
@@ -199,7 +199,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
                   className="file-browser-item file-browser-item-dir"
                   onClick={() => handleNavigate(d.path)}
                 >
-                  <span className="file-browser-icon">📁</span>
+                  <span className="file-browser-icon"><Icon name="folder" /></span>
                   <span>{d.name}</span>
                 </button>
               ))}
@@ -211,7 +211,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
                     className="file-browser-item file-browser-item-file"
                     onClick={() => handleSelectFile(f.path)}
                   >
-                    <span className="file-browser-icon">📄</span>
+                    <span className="file-browser-icon"><Icon name="file" /></span>
                     <span>{f.name}</span>
                   </button>
                 ) : (
@@ -219,7 +219,7 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
                     key={f.path}
                     className="file-browser-item file-browser-item-file file-browser-item-readonly"
                   >
-                    <span className="file-browser-icon">📄</span>
+                    <span className="file-browser-icon"><Icon name="file" /></span>
                     <span>{f.name}</span>
                   </div>
                 )
@@ -238,14 +238,14 @@ const FileBrowser: React.FC<FileBrowserProps> = ({
           {mode === 'folder' && (
             <button
               type="button"
-              className="btn btn-primary btn-modern"
+              className="ui-button primary"
               onClick={handleSelectFolder}
               disabled={!currentPath}
             >
               Select this folder
             </button>
           )}
-          <button type="button" className="btn btn-secondary btn-modern" onClick={onClose}>
+          <button type="button" className="ui-button" onClick={onClose}>
             Cancel
           </button>
         </div>

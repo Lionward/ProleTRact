@@ -1,29 +1,108 @@
-/* Dark Theme with Purple Accents */
+/*
+ * Design tokens. Every stylesheet reads these; the theme only changes values here.
+ * Purple is the brand/interaction colour. Green, amber and red are reserved for
+ * clinical and QC meaning.
+ */
 :root {
-  --primary-color: #667eea;
-  --primary-dark: #5568d3;
-  --primary-light: #818cf8;
-  --secondary-color: #764ba2;
-  --accent-color: #a78bfa;
-  --background: #1a1b23;
-  --background-secondary: #23242d;
-  --background-tertiary: #2a2b35;
-  --background-gradient: linear-gradient(135deg, #1a1b23 0%, #23242d 50%, #2a2b35 100%);
-  --sidebar-bg: linear-gradient(180deg, #1e1f2a 0%, #252632 50%, #2a2b38 100%);
-  --text-primary: #f3f4f6;
-  --text-secondary: #d1d5db;
-  --text-muted: #9ca3af;
-  --border-color: rgba(102, 126, 234, 0.2);
-  --border-light: rgba(102, 126, 234, 0.1);
-  --success-color: #10b981;
-  --warning-color: #f59e0b;
-  --error-color: #ef4444;
-  --info-color: #3b82f6;
-  --shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.4);
-  --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.5);
-  --glow: 0 0 20px rgba(102, 126, 234, 0.4);
-  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --bg: #15161c;
+  --surface-1: #1c1e26;
+  --surface-2: #22242e;
+  --surface-3: #2c2f3b;
+  --border: #2f323f;
+  --border-strong: #4a4e60;
+  --text-primary: #eceef4;
+  --text-secondary: #bcc1cf;
+  --text-muted: #8f95a8;
+
+  --accent: #7468dc;
+  --accent-hover: #857ae6;
+  --accent-soft: rgba(134, 122, 235, 0.16);
+  --accent-text: #aea5f7;
+
+  --good: #10b981;
+  --good-soft: rgba(16, 185, 129, 0.14);
+  --good-border: rgba(16, 185, 129, 0.4);
+  --good-text: #4fd3a4;
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --warn-border: rgba(245, 158, 11, 0.4);
+  --warn-text: #f5b84c;
+  --bad: #ef4444;
+  --bad-soft: rgba(239, 68, 68, 0.14);
+  --bad-border: rgba(239, 68, 68, 0.4);
+  --bad-text: #f98c8c;
+
+  --scrim: rgba(8, 9, 13, 0.6);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+
+  --fs-xs: 0.72rem;
+  --fs-sm: 0.8rem;
+  --fs-md: 0.875rem;
+  --fs-lg: 1rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.6rem;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+
+  /* Names used by older components */
+  --primary-color: var(--accent);
+  --primary-color-hover: var(--accent-hover);
+  --primary-light: var(--accent-text);
+  --background: var(--bg);
+  --background-secondary: var(--surface-1);
+  --background-tertiary: var(--surface-2);
+  --bg-card: var(--surface-1);
+  --card-bg: var(--surface-1);
+  --card-bg-dark: var(--surface-1);
+  --bg-secondary: var(--surface-2);
+  --bg-secondary-dark: var(--surface-2);
+  --bg-hover: var(--surface-3);
+  --bg-hover-dark: var(--surface-3);
+  --bg-active: var(--accent-soft);
+  --bg-active-dark: var(--accent-soft);
+  --border-color: var(--border);
+  --border-color-dark: var(--border);
+  --border-light: var(--border);
+  --text-color: var(--text-primary);
+  --text-primary-dark: var(--text-primary);
+  --text-secondary-dark: var(--text-secondary);
+  --shadow: none;
+  --shadow-lg: var(--shadow-pop);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f6f6f9;
+  --surface-1: #ffffff;
+  --surface-2: #f5f5f8;
+  --surface-3: #eaeaf0;
+  --border: #e1e2ea;
+  --border-strong: #b9bccb;
+  --text-primary: #1b1d27;
+  --text-secondary: #474c5e;
+  --text-muted: #6b7084;
+
+  --accent: #5b4fc7;
+  --accent-hover: #4c41b0;
+  --accent-soft: #eceafb;
+  --accent-text: #5145bd;
+
+  --good-soft: #e2f6ee;
+  --good-border: #a5dfc8;
+  --good-text: #0a7350;
+  --warn-soft: #fdf1da;
+  --warn-border: #f0cf8c;
+  --warn-text: #8d5406;
+  --bad-soft: #fdeaea;
+  --bad-border: #f3b6b6;
+  --bad-text: #b42323;
+
+  --scrim: rgba(27, 29, 39, 0.4);
+  --shadow-pop: 0 12px 32px rgba(27, 29, 39, 0.16);
+  color-scheme: light;
 }
 
 * {
@@ -33,163 +112,67 @@
 }
 
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
   max-width: 100%;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: linear-gradient(135deg, #1a1b23 0%, #23242d 50%, #2a2b35 100%);
-  background-attachment: fixed;
+  font-family: var(--font-sans);
+  background: var(--bg);
   color: var(--text-primary);
-  line-height: 1.6;
+  line-height: 1.5;
   min-height: 100vh;
-  transition: background 0.3s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
   max-width: 100%;
-}
-
-[data-theme="light"] body {
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%);
-  color: #1f2937;
+  -webkit-font-smoothing: antialiased;
 }
 
 button {
   font-family: inherit;
   cursor: pointer;
-  border: none;
-  border-radius: 0.75rem;
-  padding: 0.625rem 1.25rem;
-  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 0.45rem 0.9rem;
+  font-weight: 500;
   transition: var(--transition);
-  box-shadow: var(--shadow);
-  position: relative;
-  overflow: hidden;
 }
 
-button::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
-  transform: translate(-50%, -50%);
-  transition: width 0.6s, height 0.6s;
+button:disabled { cursor: default; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-button:hover::before {
-  width: 300px;
-  height: 300px;
-}
-
-button:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-}
-
-button:active {
-  transform: translateY(0);
-  box-shadow: var(--shadow);
+input, select, textarea {
+  font-family: inherit;
+  color: inherit;
 }
 
 input, select {
-  font-family: inherit;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
 }
+
+input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: var(--accent); }
 
 input:focus, select:focus {
   outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15), var(--shadow);
-  transform: translateY(-1px);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Scrollbar Styling */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+::selection { background: var(--accent-soft); }
+
+.icon { display: inline-block; flex: none; vertical-align: -0.15em; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  border-radius: 10px;
-  transition: var(--transition);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #764ba2, #667eea);
-}
-
-/* Selection Styling */
-::selection {
-  background: rgba(102, 126, 234, 0.3);
-  color: var(--text-primary);
-}
-
-/* Loading Animation */
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
-  }
-  100% {
-    background-position: 1000px 0;
-  }
-}
-
-.loading-shimmer {
-  animation: shimmer 2s infinite linear;
-  background: linear-gradient(
-    to right,
-    #f0f0f0 0%,
-    #e0e0e0 20%,
-    #f0f0f0 40%,
-    #f0f0f0 100%
-  );
-  background-size: 1000px 100%;
-}
-
-/* Pulse Animation */
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
-.pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-/* Gradient Text */
-.gradient-text {
-  background: var(--background-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 700;
-}
-
-/* Glass Morphism Effect */
-.glass {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: var(--shadow-lg);
-}
-
+[hidden] { display: none !important; }

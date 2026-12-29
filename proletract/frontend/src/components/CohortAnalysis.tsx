@@ -3,9 +3,11 @@ import axios from 'axios';
 import './PopulationComparison.css'; // shared pop-v2 / lcv styles
 import ExportMenu from './ExportMenu';
 import { exportToCSV, exportToFASTA, generateFilename } from '../utils/exportUtils';
-import { buildAlleleInterpMap, firstInterpretation, shortMotif } from '../lib/interpretation';
+import { buildAlleleInterpMap, firstInterpretation, inheritanceList, shortMotif } from '../lib/interpretation';
 import { API_BASE } from '../lib/api';
-import CombinedStackHeatmap from './shared/CombinedStackHeatmap';
+import { repeatLength } from '../lib/trackLayout';
+import CohortTracks from './CohortTracks';
+import RegionInfoCard from './RegionInfoCard';
 import LocusCohortView, { CohortAllele, FocalAllele } from './LocusCohortView';
 
 
@@ -55,6 +57,9 @@ interface PopulationRecord {
   alt_allele2?: string;  // For diploid records
   gt: string;  // Can be "0", "1" (single-allele) or "0/0", "0/1", "1/1" (diploid)
   id: string;
+  tr_start?: number;
+  tr_end?: number;
+  tt_version?: string;
   // Additional fields for haplotype-specific files
   original_sample_name?: string;
   base_sample_name?: string;
@@ -97,7 +102,7 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
   /** Sample in focus (base name, without _h1/_h2). */
   const [selectedSample, setSelectedSample] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const BATCH_SIZE = 50;
+  const BATCH_SIZE = 150;
 
   // Ref to prevent concurrent loadRecordsBatch calls (set synchronously before async work)
   const loadingRecordsRef = useRef(false);
@@ -329,12 +334,12 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
       .map(id => id.sample_name);
     
     if (unloadedSamples.length > 0) {
-      // Load next batch after a short delay to allow UI to render
+      // after the page has drawn the records so far
       const timer = setTimeout(() => {
         if (!loadingRecordsRef.current) {
           loadRecordsBatch(unloadedSamples);
         }
-      }, 500);
+      }, 0);
       
       return () => clearTimeout(timer);
     }
@@ -346,7 +351,6 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
   const alleleInterp = useMemo(() => buildAlleleInterpMap(null, populationRecords), [populationRecords]);
   const pathogenicMin = locusInterp?.ranges?.pathogenic_min ?? undefined;
   const diseaseMotif = locusInterp?.alleles.find(a => a.disease_motif)?.disease_motif || locusInterp?.pathogenic_motifs?.[0];
-  const diseaseMotifLen = diseaseMotif?.length || undefined;
   const isCatalogLocus = !!locusInterp;
 
   const [locusStats, setLocusStats] = useState<LocusStatsLite | null>(null);
@@ -369,14 +373,20 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
   const unitLabel = useUnits ? `${shortMotif(diseaseMotif) || 'motif'} units` : 'bp';
 
   // every cohort allele: disease-motif units at catalog loci (backend), otherwise allele length in bp
+  const anyRecord = firstSampleRecord || Object.values(populationRecords)[0];
+  // TandemTwister >= 0.4.0 puts POS on the base before the repeat
+  const hasAnchor = anyRecord?.tr_start !== undefined && anyRecord.tr_start === anyRecord.pos + 1;
+
   const allAlleles: CohortAllele[] = useMemo(() => {
     if (useUnits) return locusStats!.alleles;
     if (isCatalogLocus && locusStatsState === 'loading') return [];
-    return sequencesData.sequences.filter(sq => sq.name !== 'Ref').map(sq => {
+    return sequencesData.sequences.flatMap((sq, i) => {
+      if (sq.name === 'Ref') return [];
       const [sample, hap] = splitHap(sq.name);
-      return { sample, hap, units: Math.max(0, sq.sequence.length - 1) };
+      return [{ sample, hap, units: repeatLength(sq.sequence, sequencesData.motifIdsList[i] || [], hasAnchor) }];
     });
-  }, [useUnits, locusStats, isCatalogLocus, locusStatsState, sequencesData]);
+  }, [useUnits, locusStats, isCatalogLocus, locusStatsState, sequencesData, hasAnchor]);
+  const nCalled = useMemo(() => new Set(allAlleles.map(a => a.sample)).size, [allAlleles]);
 
   const sampleNames = useMemo(() => {
     const s = new Set<string>();
@@ -427,15 +437,28 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
     };
   }, [sequencesData, selectedSample, searchQuery, structMode, structLimit]);
 
-  // the heatmap colours motif ids by this shared motif list (ids were remapped to it in sequencesData)
-  const plotRecord = useMemo(() => {
-    const motifs = cohortMotifUnion(populationRecords);
-    const first: any = Object.values(populationRecords)[0] || {};
-    return {
-      ...(record || {}), chr: first.chr || '', pos: first.pos || 0, stop: first.stop || 0,
-      motifs: motifs.length ? motifs : ['Unknown'], id: region || 'cohort',
-    } as any;
-  }, [populationRecords, record, region]);
+  // motif ids were remapped to this shared motif list in sequencesData
+  const plotMotifs = useMemo(() => cohortMotifUnion(populationRecords), [populationRecords]);
+  const refAt = sequencesData.sequences.findIndex(sq => sq.name === 'Ref');
+  const refLength = refAt < 0 ? undefined : repeatLength(sequencesData.sequences[refAt].sequence, sequencesData.motifIdsList[refAt] || [], hasAnchor);
+  const headline = useMemo(() => {
+    if (!allAlleles.length) return []; // still loading, or no call in any file
+    const sorted = allAlleles.map(a => a.units).sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    const median = !sorted.length ? null : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    const suffix = useUnits ? '' : ' (bp)';
+    const top = allAlleles.reduce<CohortAllele | null>((m, a) => (!m || a.units > m.units ? a : m), null);
+    const r = locusInterp?.ranges;
+    const contraction = !!locusInterp?.alleles.some(a => a.contraction_locus);
+    const threshold = contraction ? (r?.pathogenic_max != null ? `≤${r.pathogenic_max}` : null) : r?.pathogenic_min != null ? `≥${r.pathogenic_min}` : null;
+    return [
+      { label: 'Samples', value: nCalled.toLocaleString('en-US'), title: 'Samples with a called allele at this locus' },
+      { label: 'Alleles', value: allAlleles.length.toLocaleString('en-US'), title: 'Called alleles' },
+      { label: `Median${suffix}`, value: median?.toLocaleString('en-US') ?? '–' },
+      { label: `Longest${suffix}`, value: top?.units.toLocaleString('en-US') ?? '–', category: top?.category || undefined, title: top ? `${top.sample}${top.hap ? ` H${top.hap}` : ''}` : undefined },
+      ...(threshold && useUnits ? [{ label: 'Pathogenic', value: threshold, title: 'Published pathogenic range, in the same units' }] : []),
+    ];
+  }, [allAlleles, useUnits, locusInterp, nCalled]);
 
   const focusSample = useCallback((s: string | null) => {
     setSelectedSample(prev => (s && prev === s ? null : s));
@@ -467,41 +490,41 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
   }
 
   const folderName = (publicVcfFolder || '').split('/').filter(Boolean).slice(-2).join('/');
-  const nSamples = locusStats?.n_samples ?? sampleIds.length;
   const stillLoading = sampleIds.length > 0 && loadedSamples.size < sampleIds.length;
 
   return (
-    <div className="population-comparison pop-v2" ref={cohortRef}>
-      <div className="pop-v2-head">
-        <div>
-          <h2>{locusInterp?.gene ? `${locusInterp.gene} in the cohort` : 'Cohort'}</h2>
-          <span className="pop-v2-sub">
-            {folderName} · {region} · {allAlleles.length} alleles from {nSamples} samples
-            {locusInterp?.disease ? ` · ${locusInterp.disease}` : ''}
-            {stillLoading && ` · loading sequences ${loadedSamples.size}/${sampleIds.length}`}
-            {locusStatsState === 'loading' && ' · computing cohort statistics…'}
-          </span>
-        </div>
-        <div className="pop-v2-head-tools">
-          <label className="pop-v2-focus">
-            Focus on
-            <select value={selectedSample || ''} onChange={e => focusSample(e.target.value || null)} aria-label="Sample in focus">
-              <option value="">— whole cohort —</option>
-              {sampleNames.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </label>
-          <ExportMenu
-            elementRef={cohortRef}
-            filename="cohort_analysis"
-            onExportCSV={handleExportCSV}
-            onExportFASTA={handleExportFASTA}
-            showImageExport={true}
-            showDataExport={true}
-          />
-        </div>
+    <div className="pop-v2" ref={cohortRef}>
+      <div className="cohort-toolbar">
+        <span className="cohort-source">
+          {folderName}{stillLoading && ` · loading sequences ${loadedSamples.size}/${sampleIds.length}`}
+          {locusStatsState === 'loading' && ' · computing cohort statistics…'}
+        </span>
+        <label className="pop-v2-focus">
+          Focus on
+          <select value={selectedSample || ''} onChange={e => focusSample(e.target.value || null)} aria-label="Sample in focus">
+            <option value="">whole cohort</option>
+            {sampleNames.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
+        {selectedSample && <button type="button" className="lcv-link" onClick={() => focusSample(null)}>Clear</button>}
+        <ExportMenu
+          elementRef={cohortRef}
+          filename="cohort_analysis"
+          onExportCSV={handleExportCSV}
+          onExportFASTA={handleExportFASTA}
+          showImageExport={true}
+          showDataExport={true}
+        />
       </div>
-      {!selectedSample && allAlleles.length > 0 && (
-        <p className="pop-v2-hint">Click a dot, an unusual allele or pick a sample above to see where it stands in the cohort.</p>
+
+      {anyRecord && (
+        <RegionInfoCard
+          chr={anyRecord.chr} pos={anyRecord.pos} stop={anyRecord.stop}
+          repeatLength={refLength}
+          gene={locusInterp?.gene} disease={locusInterp?.disease} inheritance={locusInterp ? inheritanceList(locusInterp.inheritance) : undefined}
+          detail={diseaseMotif ? `sizes in ${shortMotif(diseaseMotif)} units` : `motif${plotMotifs.length > 1 ? 's' : ''} ${plotMotifs.slice(0, 3).map(m => shortMotif(m)).join(', ')}${plotMotifs.length > 3 ? ` +${plotMotifs.length - 3}` : ''}`}
+          sizes={headline}
+        />
       )}
 
       {allAlleles.length > 0 && (
@@ -516,43 +539,41 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
           outlierRule={locusStats?.outlier_rule}
           interruptions={locusStats?.interruptions}
           gene={locusInterp?.gene}
-          nSamples={locusStats?.n_samples}
+          nSamples={nCalled}
           onSampleClick={s => focusSample(splitHap(s)[0])}
         />
       )}
 
-      <section className="lcv-card pop-v2-structure">
-        <div className="lcv-card-head">
-          <h3>Allele structures <span className="lcv-muted">(motif composition per allele)</span></h3>
-          <div className="lcv-controls">
-            <span className="lcv-seg" role="group" aria-label="Rows">rows
-              <button type="button" className={structMode === 'focus' ? 'on' : ''} onClick={() => setStructMode('focus')}
-                title={selectedSample ? 'The focused sample, the alleles closest in size to it, and the longest ones' : 'The 20 longest alleles'}>
-                {selectedSample ? 'closest & longest' : 'longest'}
-              </button>
-              <button type="button" className={structMode === 'all' ? 'on' : ''} onClick={() => setStructMode('all')}>all, longest first</button>
-            </span>
-            <input type="search" className="pop-v2-search" placeholder="Find sample…" value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)} aria-label="Find sample" />
-          </div>
-        </div>
-        <CombinedStackHeatmap
-          record={plotRecord}
+        <CohortTracks
           sequences={structData.sequences}
           spanList={structData.spanList}
           motifIdsList={structData.motifIdsList}
-          sortedSamples={structData.samples}
-          pathogenicThreshold={pathogenicMin}
-          diseaseMotifLength={diseaseMotifLen}
+          motifs={plotMotifs}
+          hasAnchor={hasAnchor}
           alleleInterp={alleleInterp}
-          flagStyle="chip"
+          pathogenicMin={pathogenicMin}
+          diseaseMotif={diseaseMotif}
+          resetKey={region}
+          figureName={region}
+          isHighlighted={name => !!selectedSample && splitHap(name)[0] === selectedSample}
+          onRowClick={name => focusSample(splitHap(name)[0])}
+          controls={
+            <div className="lcv-controls">
+              <span className="seg" role="group" aria-label="Rows">
+                <button type="button" className={structMode === 'focus' ? 'on' : ''} onClick={() => setStructMode('focus')}
+                  title={selectedSample ? 'The focused sample, the alleles closest in size to it, and the longest ones' : 'The 20 longest alleles'}>{selectedSample ? 'Closest & longest' : 'Longest'}</button>
+                <button type="button" className={structMode === 'all' ? 'on' : ''} onClick={() => setStructMode('all')} title="Every allele, longest first">All</button>
+              </span>
+              <input type="search" className="pop-v2-search" placeholder="Find sample" value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)} aria-label="Find sample" />
+            </div>
+          }
+          footer={(structMode === 'all' || !!searchQuery) && structData.total > structData.shown && (
+            <button type="button" className="lcv-link pop-v2-more" onClick={() => setStructLimit(l => l + 60)}>
+              Show {Math.min(60, structData.total - structData.shown)} more ({structData.shown} of {structData.total})
+            </button>
+          )}
         />
-        {structMode === 'all' && structData.total > structData.shown && (
-          <button type="button" className="lcv-link pop-v2-more" onClick={() => setStructLimit(l => l + 60)}>
-            Show {Math.min(60, structData.total - structData.shown)} more ({structData.shown} of {structData.total})
-          </button>
-        )}
-      </section>
     </div>
   );
 };

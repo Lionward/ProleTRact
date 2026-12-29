@@ -32,21 +32,6 @@ export interface PlotRecord {
   id: string;
 }
 
-export interface PlotSegment { start: number; end: number; motif: string; motifIndex: number; length: number }
-
-export interface CombinedPlotData {
-  motifData: Array<PlotSegment & { sample: string }>;
-  heatmapData: Array<{ sample: string; motif: string; count: number }>;
-  motifColorMap: { [key: string]: string };
-  maxLength: number;
-  maxCount: number;
-  sortedMotifs: string[];
-  sampleDataMap: { [sample: string]: PlotSegment[] };
-}
-
-/** Stack/heatmap data by input key (bounded, oldest evicted first). */
-export const combinedPlotCache = new Map<string, CombinedPlotData>();
-
 const parsedRangeCache = new Map<string, Array<[number, number]>>();
 
 /** 0-based inclusive motif ranges from a SPANS string like "(1-3)_(4-6)", cached. */

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { askConfirm, notify } from '../lib/notify';
 import './FilterBuilder.css';
 import { FilterCriteria, FINDING_VERDICTS, VERDICT_CHOICES } from '../lib/filterCriteria';
 import { VERDICT_COLOR, VERDICT_LABEL } from '../lib/interpretation';
@@ -122,7 +123,7 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
   // Save preset
   const savePreset = () => {
     if (!presetName.trim()) {
-      alert('Please enter a name for the preset');
+      notify.info('Enter a name for the preset.');
       return;
     }
 
@@ -152,8 +153,9 @@ const FilterBuilder: React.FC<FilterBuilderProps> = ({
   };
 
   // Delete preset
-  const deletePreset = (presetId: string) => {
-    if (window.confirm('Are you sure you want to delete this preset?')) {
+  const deletePreset = async (presetId: string) => {
+    const name = presets.find(p => p.id === presetId)?.name || '';
+    if (await askConfirm({ title: 'Delete this filter preset?', message: name, confirm: 'Delete preset', danger: true })) {
       const newPresets = presets.filter(p => p.id !== presetId);
       savePresets(newPresets);
       if (selectedPreset === presetId) {

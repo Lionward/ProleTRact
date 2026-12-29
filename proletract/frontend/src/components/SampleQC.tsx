@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import { ModelChanges, changedRuns } from '../lib/modelChanges';
 import { API_BASE } from '../lib/api';
 import './SampleQC.css';
 
@@ -40,6 +41,11 @@ export interface SampleQCData {
   homopolymer?: null | {
     loci: number; called: number; het: number; het_share: number | null; with_hpm: number; model_in_header: boolean;
     hpm_median: number | null; hpm_histogram: Bin[]; delta_histogram: Array<{ delta: number; n: number }>;
+  };
+  // TandemTwister >= v0.7.0: models that can change an allele; the VCF says where since v0.8.1
+  models?: null | {
+    stutter: boolean; homopolymer: boolean; recorded: boolean; stutter_loci: number; run_loci: number;
+    top: Array<ModelChanges & { region: string; motif: string | null }>;
   };
   // TandemTwister >= v0.4.1 NOT_SPANNING
   not_spanning?: null | {
@@ -228,9 +234,10 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
         )}
       </div>
 
-      {(d.homopolymer || d.not_spanning) && (
+      {(d.homopolymer || d.not_spanning || d.models) && (
         <div className="qc-grid">
           {d.homopolymer && <HomopolymerCard h={d.homopolymer} />}
+          {d.models && <ModelCard m={d.models} onOpen={onOpenRegion} />}
           {d.not_spanning && <NotSpanningCard ns={d.not_spanning} onOpen={onOpenRegion} />}
         </div>
       )}
@@ -275,6 +282,9 @@ const BinChart: React.FC<{
   const max = Math.max(1, ...bins.map(b => b.n));
   const bw = (W - L - R) / Math.max(1, bins.length);
   const total = bins.reduce((s, b) => s + b.n, 0);
+  // label only every second or third bin when the labels would run into each other
+  const labels = bins.map(b => (labelOf ? labelOf(b) : binLabel(b, decimals)));
+  const every = Math.ceil(Math.max(1, ...labels.map(l => l.length * 6.5 + 6)) / bw);
   // position of a value along the binned axis (linear inside its bin)
   const xOf = (v: number) => {
     for (let i = 0; i < bins.length; i++) {
@@ -300,9 +310,7 @@ const BinChart: React.FC<{
               <rect x={L + i * bw} y={T} width={bw} height={H - T - B} fill="transparent" />
               {b.n > 0 && <rect x={L + i * bw + 1} y={H - B - h} width={Math.max(1, bw - 2)} height={h} rx={2}
                 fill={color(b)} opacity={hover == null || hover === i ? 1 : 0.55} />}
-              <text x={L + i * bw + bw / 2} y={H - B + 13} textAnchor="middle" className="qc-tick">
-                {labelOf ? labelOf(b) : binLabel(b, decimals)}
-              </text>
+              {i % every === 0 && <text x={L + i * bw + bw / 2} y={H - B + 13} textAnchor="middle" className="qc-tick">{labels[i]}</text>}
             </g>
           );
         })}
@@ -316,7 +324,7 @@ const BinChart: React.FC<{
       </svg>
       {hover != null && (
         <div className="qc-tip">
-          {labelOf ? labelOf(bins[hover]) : binLabel(bins[hover], decimals)} {unit}: <strong>{fmt(bins[hover].n)}</strong> ({pct(bins[hover].n, total)})
+          {labels[hover]} {unit}: <strong>{fmt(bins[hover].n)}</strong> ({pct(bins[hover].n, total)})
         </div>
       )}
     </div>
@@ -488,6 +496,36 @@ const HomopolymerCard: React.FC<{ h: NonNullable<SampleQCData['homopolymer']> }>
           </div>
         ))}
       </div>
+    </section>
+  );
+};
+
+const ModelCard: React.FC<{ m: NonNullable<SampleQCData['models']>; onOpen?: (r: string) => void }> = ({ m, onOpen }) => {
+  const names = [m.stutter && 'stutter model (-stm)', m.homopolymer && 'homopolymer model (-hpm)'].filter(Boolean).join(' and ');
+  return (
+    <section className="qc-card qc-change">
+      <h3>Alleles corrected by a model</h3>
+      <p className="qc-sub">
+        This run used the {names}.{' '}
+        {!m.recorded ? <>The VCF does not say which loci were changed: this needs TandemTwister 0.8.1 or later.</> : <>
+          {m.stutter && <>At {fmt(m.stutter_loci)} {m.stutter_loci === 1 ? 'locus' : 'loci'} two alleles were made one. </>}
+          {m.homopolymer && <>At {fmt(m.run_loci)} {m.run_loci === 1 ? 'locus' : 'loci'} a run of one base inside the repeat got another length. </>}
+          {m.top.length > 0 && 'Largest changes:'}
+        </>}
+      </p>
+      {m.top.length > 0 && (
+        <table>
+          <thead><tr><th>Locus</th><th>Change</th></tr></thead>
+          <tbody>
+            {m.top.map(r => (
+              <tr key={r.region} className={onOpen ? 'clickable' : ''} onClick={() => onOpen?.(r.region)}>
+                <td><span className="qc-region">{r.region}</span> <span className="qc-motif">{r.motif && r.motif.length > 10 ? `${r.motif.slice(0, 10)}…` : r.motif}</span></td>
+                <td>{[r.stutter && `${r.stutter.lengths.join(' / ')} bp → ${r.stutter.lengths[0]} bp`, r.runs && changedRuns(r.runs)].filter(Boolean).join('; ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 };

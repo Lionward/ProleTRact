@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Icon from './Icon';
 import FileBrowser from './FileBrowser';
 import axios from 'axios';
 import { CATEGORY_COLOR, CATEGORY_LABEL, VERDICT_COLOR, VERDICT_LABEL } from '../lib/interpretation';
@@ -8,14 +9,15 @@ import './PathogenicOverview.css';
 import './PopulationCoverageNote.css';
 
 import { API_BASE } from '../lib/api';
+import { MODEL_NAME } from '../lib/modelChanges';
 
-interface Discordant { id: string; region: string; motif?: string; len_a: number[]; len_b: number[]; max_diff_bp: number; max_diff_units: number; ploidy_differs: boolean; ref_len: number; }
+interface Discordant { id: string; region: string; motif?: string; len_a: number[]; len_b: number[]; max_diff_bp: number; max_diff_units: number; ploidy_differs: boolean; ref_len: number; models?: { a: string[]; b: string[] }; }
 interface CatRow { catalog_id: string; gene: string; region?: string; a: Array<{ units: number | null; category: string }>; b: Array<{ units: number | null; category: string }>; verdict_a: string; verdict_b: string; max_unit_diff: number | null; }
 interface Result {
   a: { files: string[]; samples: string[]; n_loci: number }; b: { files: string[]; samples: string[]; n_loci: number };
   n_shared: number; n_only_a: number; n_only_b: number; n_called_both: number; n_called_only_a: number; n_called_only_b: number;
   n_identical_sequence: number; n_identical_length: number; n_ploidy_differs: number;
-  length_diff_histogram: Array<[string, number]>; n_discordant: number; discordant: Discordant[];
+  length_diff_histogram: Array<[string, number]>; n_explained_by_models?: number; n_discordant: number; discordant: Discordant[];
   catalog: CatRow[]; n_catalog_verdict_differs: number;
 }
 
@@ -28,6 +30,10 @@ const Tile: React.FC<{ label: string; value: React.ReactNode; sub?: string }> = 
 const Units: React.FC<{ a: Array<{ units: number | null; category: string }> }> = ({ a }) => !a.length ? <span className="cls-muted">—</span> : (
   <>{a.map((x, i) => <span key={i} className="overview-unit" style={{ color: CATEGORY_COLOR[x.category] }} title={CATEGORY_LABEL[x.category]}>{x.units ?? '·'}</span>)}</>
 );
+
+/** "A: stutter model": what changed the alleles of one run, when that explains the difference */
+const reason = (m?: { a: string[]; b: string[] }): string => (m ? (['a', 'b'] as const)
+  .filter(k => m[k].length).map(k => `${k.toUpperCase()}: ${m[k].map(x => MODEL_NAME[x] || x).join(' + ')}`).join(' · ') : '');
 
 /** Compare the loaded VCF (A) with another run of the same sample (B). */
 const CompareRuns: React.FC<Props> = ({ vcfPath, onOpenRegion }) => {
@@ -108,6 +114,7 @@ const CompareRuns: React.FC<Props> = ({ vcfPath, onOpenRegion }) => {
             <Tile label="identical sequence" value={pct(res.n_identical_sequence, res.n_called_both)} sub={`${res.n_identical_sequence.toLocaleString()} of ${res.n_called_both.toLocaleString()} called in both`} />
             <Tile label="identical length" value={pct(res.n_identical_length, res.n_called_both)} />
             <Tile label="discordant loci" value={res.n_discordant.toLocaleString()} sub={`${res.n_called_only_a} called only in A · ${res.n_called_only_b} only in B`} />
+            {!!res.n_explained_by_models && <Tile label="explained by a model" value={res.n_explained_by_models.toLocaleString()} sub="of the discordant loci: only one run was corrected" />}
             <Tile label="catalog verdicts differ" value={res.n_catalog_verdict_differs} sub={`of ${res.catalog.length} catalog loci`} />
           </div>
 
@@ -152,13 +159,13 @@ const CompareRuns: React.FC<Props> = ({ vcfPath, onOpenRegion }) => {
             Most discordant loci ({res.discordant.length}{res.n_discordant > res.discordant.length ? ` of ${res.n_discordant.toLocaleString()}` : ''})
             {res.discordant.length > 0 && <button className="cls-link" onClick={() => exportToCSV(res.discordant.map(d => ({
               id: d.id, motif: d.motif ?? '', len_a: d.len_a.join('/'), len_b: d.len_b.join('/'), max_diff_bp: d.max_diff_bp,
-              max_diff_units: d.max_diff_units, ploidy_differs: d.ploidy_differs, ref_len: d.ref_len,
-            })), generateFilename('run_comparison', 'csv'))}>⬇ CSV</button>}
+              max_diff_units: d.max_diff_units, ploidy_differs: d.ploidy_differs, ref_len: d.ref_len, reason: reason(d.models),
+            })), generateFilename('run_comparison', 'csv'))}><Icon name="download" /> CSV</button>}
           </div>
           {res.discordant.length === 0 ? <div className="cls-muted">No locus differs in allele length.</div> : (
             <div className="cls-table-wrap" style={{ maxHeight: 420, overflowY: 'auto' }}>
               <table className="cls-table">
-                <thead><tr><th>Locus</th><th>Motif</th><th>A length (bp)</th><th>B length (bp)</th><th>Max Δ</th><th>Ref</th><th></th></tr></thead>
+                <thead><tr><th>Locus</th><th>Motif</th><th>A length (bp)</th><th>B length (bp)</th><th>Max Δ</th><th>Ref</th>{!!res.n_explained_by_models && <th title="Without the change of this model, both runs have the same lengths">Reason</th>}<th></th></tr></thead>
                 <tbody>
                   {res.discordant.map(d => (
                     <tr key={d.id}>
@@ -168,6 +175,7 @@ const CompareRuns: React.FC<Props> = ({ vcfPath, onOpenRegion }) => {
                       <td className="num">{d.len_b.join(' / ')}</td>
                       <td className="num"><strong>{d.max_diff_bp} bp</strong> <span className="cls-muted">({d.max_diff_units} units){d.ploidy_differs ? ' · ploidy' : ''}</span></td>
                       <td className="num">{d.ref_len}</td>
+                      {!!res.n_explained_by_models && <td>{reason(d.models)}</td>}
                       <td>{onOpenRegion && <button className="cls-link" onClick={() => onOpenRegion(d.id)}>Open →</button>}</td>
                     </tr>
                   ))}

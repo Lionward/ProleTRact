@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Icon from './Icon';
+import { MOD_KEY } from '../hooks/useKeyboardShortcuts';
 import './Tutorial.css';
 
 interface TutorialStep {
@@ -6,89 +8,71 @@ interface TutorialStep {
   title: string;
   content: string;
   target?: string; // CSS selector for element to highlight
-  position?: 'top' | 'bottom' | 'left' | 'right';
+  position?: 'bottom' | 'right';
 }
 
 const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'welcome',
-    title: 'Welcome to ProleTRact!',
-    content: 'ProleTRact is a powerful tool for analyzing tandem repeat regions from TandemTwister outputs. This tutorial will guide you through the main features.',
+    title: 'Welcome to ProleTRact',
+    content: 'ProleTRact shows the tandem repeats that TandemTwister genotyped: one sample, or a whole cohort. This tour takes a minute.',
+  },
+  {
+    id: 'load',
+    title: 'Load your data',
+    content: 'Choose what you have at the top of the sidebar, then the VCF file or cohort folder below it. VCF files must be bgzipped and tabix-indexed.',
+    target: '.sidebar-mode-selector',
+    position: 'right',
+  },
+  {
+    id: 'search',
+    title: 'Search for anything',
+    content: `Press ${MOD_KEY}K to find a gene or disease of the pathogenic catalog, a region by its coordinates, a bookmark, or any page.`,
+    target: '.header-search',
     position: 'bottom',
   },
   {
-    id: 'load-vcf',
-    title: 'Load VCF File',
-    content: 'Start by loading your VCF file. Enter the path to your VCF file in the sidebar and click "Load VCF". The file should be bgzipped and tabix-indexed.',
-    target: '.sidebar-section:first-of-type',
-    position: 'right',
+    id: 'tabs',
+    title: 'Start with the overview',
+    content: 'For a sample, the Overview lists every known pathogenic locus, worst first. Locus shows the alleles of one repeat, and Sample QC tells whether the run can be trusted.',
+    target: '.content-tabs',
+    position: 'bottom',
   },
   {
-    id: 'filter-genotypes',
-    title: 'Filter by Genotype',
-    content: 'Use the genotype filter to focus on specific genotypes. Select or deselect genotypes to filter the regions displayed.',
-    target: '.filter-accordion',
-    position: 'right',
-  },
-  {
-    id: 'select-region',
-    title: 'Select a Region',
-    content: 'Choose a region from the navigation panel or use the search bar to find a specific region. Click on a region to view its detailed visualization.',
-    target: '.floating-navigation',
-    position: 'left',
-  },
-  {
-    id: 'visualization',
-    title: 'Region Visualization',
-    content: 'The visualization shows the reference and alternate alleles with color-coded motifs. Scroll horizontally to see the full sequence.',
-    target: '.region-visualization',
-    position: 'top',
-  },
-  {
-    id: 'external-links',
-    title: 'External Resources',
-    content: 'Quick links to external databases like UCSC Genome Browser, Ensembl, dbSNP, and ClinVar are available for each region.',
-    target: '.external-links-panel',
-    position: 'top',
-  },
-  {
-    id: 'export',
-    title: 'Export Data',
-    content: 'Export your visualizations as PNG or SVG, or export data as CSV, JSON, or FASTA format using the export menu.',
-    target: '.export-menu-container',
+    id: 'locus',
+    title: 'Look at one locus',
+    content: 'The reference and the alleles share one scale, coloured by motif. Zoom in until you see single bases. The bar above moves between loci and filters them.',
+    target: '.locus-nav',
     position: 'bottom',
   },
   {
     id: 'bookmarks',
-    title: 'Bookmarks',
-    content: 'Bookmark important regions for quick access later. Use the bookmark button in the bottom right corner.',
+    title: 'Keep what matters',
+    content: 'Bookmarks remember loci. Sessions remember the loaded files and the locus. The Help menu has the instructions, and this tour again.',
     target: '.bookmarks-panel',
-    position: 'top',
+    position: 'bottom',
   },
 ];
 
-interface TutorialProps {
-  onComplete?: () => void;
-}
-
-const Tutorial: React.FC<TutorialProps> = ({ onComplete }) => {
+const Tutorial: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [currentStep, setCurrentStep] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
-  const [hasSeenTutorial, setHasSeenTutorial] = useState(false);
-
+  const finish = () => {
+    localStorage.setItem('proletract_tutorial_seen', 'true');
+    onClose();
+  };
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
   useEffect(() => {
-    const seen = localStorage.getItem('proletract_tutorial_seen');
-    setHasSeenTutorial(seen === 'true');
-    if (!seen) {
-      setIsOpen(true);
-    }
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') finishRef.current(); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
   }, []);
 
   const handleNext = () => {
     if (currentStep < TUTORIAL_STEPS.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
-      handleComplete();
+      finish();
     }
   };
 
@@ -98,85 +82,26 @@ const Tutorial: React.FC<TutorialProps> = ({ onComplete }) => {
     }
   };
 
-  const handleSkip = () => {
-    handleComplete();
-  };
-
-  const handleComplete = () => {
-    setIsOpen(false);
-    localStorage.setItem('proletract_tutorial_seen', 'true');
-    if (onComplete) {
-      onComplete();
-    }
-  };
-
-  const handleStartTutorial = () => {
-    setIsOpen(true);
-    setCurrentStep(0);
-  };
-
-  if (!isOpen) {
-    return (
-      <button
-        className="tutorial-trigger-button"
-        onClick={handleStartTutorial}
-        title="Start tutorial"
-      >
-        <span className="tutorial-icon">❓</span>
-        <span className="tutorial-label">Tutorial</span>
-      </button>
-    );
-  }
-
   const step = TUTORIAL_STEPS[currentStep];
-  const targetElement = step.target ? document.querySelector(step.target) : null;
+  // an element that is not on this page has no size: the step is then shown in the middle
+  const found = step.target ? document.querySelector(step.target)?.getBoundingClientRect() : null;
+  const box = found && found.width > 0 ? found : null;
+  const left = (x: number) => Math.max(16, Math.min(x, window.innerWidth - 420));
 
   return (
     <>
-      {targetElement && (
-        <div
-          className="tutorial-highlight"
-          style={{
-            position: 'absolute',
-            top: targetElement.getBoundingClientRect().top + window.scrollY,
-            left: targetElement.getBoundingClientRect().left + window.scrollX,
-            width: targetElement.getBoundingClientRect().width,
-            height: targetElement.getBoundingClientRect().height,
-          }}
-        />
-      )}
-      <div className="tutorial-overlay" onClick={handleSkip}>
-        <div
-          className="tutorial-modal"
+      <div className="tutorial-overlay" onClick={finish}>
+        {box && <div className="tutorial-highlight" style={{ position: 'fixed', top: box.top - 4, left: box.left - 4, width: box.width + 8, height: box.height + 8 }} />}
+        <div className="tutorial-modal" role="dialog" aria-modal="true" aria-label={step.title}
           onClick={(e) => e.stopPropagation()}
-          style={
-            targetElement
-              ? {
-                  position: 'absolute',
-                  top:
-                    step.position === 'bottom'
-                      ? targetElement.getBoundingClientRect().bottom + window.scrollY + 20
-                      : step.position === 'top'
-                      ? targetElement.getBoundingClientRect().top + window.scrollY - 200
-                      : step.position === 'right'
-                      ? targetElement.getBoundingClientRect().top + window.scrollY
-                      : targetElement.getBoundingClientRect().top + window.scrollY,
-                  left:
-                    step.position === 'right'
-                      ? targetElement.getBoundingClientRect().right + window.scrollX + 20
-                      : step.position === 'left'
-                      ? targetElement.getBoundingClientRect().left + window.scrollX - 350
-                      : targetElement.getBoundingClientRect().left + window.scrollX,
-                }
-              : {}
-          }
+          style={box ? { position: 'fixed', top: step.position === 'right' ? box.top : box.bottom + 16, left: left(step.position === 'right' ? box.right + 20 : box.left) } : { position: 'fixed', top: '30vh', left: '50%', transform: 'translateX(-50%)' }}
         >
           <div className="tutorial-header">
             <div className="tutorial-progress">
               Step {currentStep + 1} of {TUTORIAL_STEPS.length}
             </div>
-            <button className="tutorial-close" onClick={handleSkip}>
-              ✕
+            <button className="tutorial-close" onClick={finish}>
+              <Icon name="close" />
             </button>
           </div>
           <div className="tutorial-content">
@@ -193,9 +118,9 @@ const Tutorial: React.FC<TutorialProps> = ({ onComplete }) => {
             </button>
             <button
               className="tutorial-button tutorial-button-skip"
-              onClick={handleSkip}
+              onClick={finish}
             >
-              Skip Tutorial
+              Skip
             </button>
             <button
               className="tutorial-button tutorial-button-primary"
@@ -211,7 +136,3 @@ const Tutorial: React.FC<TutorialProps> = ({ onComplete }) => {
 };
 
 export default Tutorial;
-
-
-
-

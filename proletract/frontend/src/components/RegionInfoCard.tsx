@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CATEGORY_COLOR, CATEGORY_LABEL } from '../lib/interpretation';
 import './RegionInfoCard.css';
 import './PopulationComparison.css'; // Reuse styles
 
@@ -7,6 +8,8 @@ interface RegionInfoCardProps {
   pos: number;
   stop: number;
   region?: string;
+  /** Length of the repeat itself, without the VCF anchor base. */
+  repeatLength?: number;
   currentAlleles?: string[];
   gene?: string;
   disease?: string;
@@ -18,13 +21,15 @@ interface RegionInfoCardProps {
   /** Secondary line, e.g. VCF ID and TandemTwister version. */
   detail?: React.ReactNode;
   badges?: React.ReactNode;
+  /** Headline allele sizes, e.g. { label: 'Allele 1', value: 30, category: 'normal' }. */
+  sizes?: Array<{ label: string; value: React.ReactNode; category?: string; title?: string }>;
 }
 
 const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
   chr,
   pos,
   stop,
-  region,
+  repeatLength,
   currentAlleles = [],
   gene,
   disease,
@@ -34,11 +39,12 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
   genotype,
   detail,
   badges,
+  sizes = [],
 }) => {
   const [copied, setCopied] = useState(false);
   // Generate database URLs for the current region
   const databaseUrls = useMemo(() => {
-    const urls: { [key: string]: { url: string; icon: string; color: string } } = {};
+    const urls: { [key: string]: { url: string } } = {};
     
     const start = pos;
     const end = stop;
@@ -50,51 +56,39 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
     if (chr && pos_range) {
       // UCSC
       urls['UCSC'] = {
-        url: `https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=${chr}:${pos_range}`,
-        icon: '🌐',
-        color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+        url: `https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=${chr}:${pos_range}`
       };
       
       if (chrom_no_chr) {
         // Ensembl
         urls['Ensembl'] = {
-          url: `https://www.ensembl.org/Homo_sapiens/Location/View?r=${chrom_no_chr}:${pos_range}`,
-          icon: '🧬',
-          color: 'linear-gradient(135deg, #FF6B6B 0%, #EE5A6F 100%)'
+          url: `https://www.ensembl.org/Homo_sapiens/Location/View?r=${chrom_no_chr}:${pos_range}`
         };
         
         // NCBI
         urls['NCBI'] = {
           url: start && end 
             ? `https://www.ncbi.nlm.nih.gov/genome/gdv/browser/?context=genome&acc=GCF_000001405.40&chr=${chrom_no_chr}&from=${start}&to=${end}`
-            : `https://www.ncbi.nlm.nih.gov/genome/gdv/browser/?context=genome&acc=GCF_000001405.40&chr=${chrom_no_chr}`,
-          icon: '📊',
-          color: 'linear-gradient(135deg, #96CEB4 0%, #6C9A8B 100%)'
+            : `https://www.ncbi.nlm.nih.gov/genome/gdv/browser/?context=genome&acc=GCF_000001405.40&chr=${chrom_no_chr}`
         };
         
         // DECIPHER
         urls['DECIPHER'] = {
-          url: `https://www.deciphergenomics.org/browser#q/grch38:${chrom_no_chr}:${pos_range}`,
-          icon: '🔍',
-          color: 'linear-gradient(135deg, #A8E6CF 0%, #7FCDCD 100%)'
+          url: `https://www.deciphergenomics.org/browser#q/grch38:${chrom_no_chr}:${pos_range}`
         };
       }
       
       if (chrom_no_chr && start && end) {
         // gnomAD
         urls['gnomAD'] = {
-          url: `https://gnomad.broadinstitute.org/region/${chrom_no_chr}-${start}-${end}`,
-          icon: '📈',
-          color: 'linear-gradient(135deg, #FFE66D 0%, #FF6B6B 100%)'
+          url: `https://gnomad.broadinstitute.org/region/${chrom_no_chr}-${start}-${end}`
         };
       }
       
       if (chr && pos_range) {
         // TRExplorer
         urls['TRExplorer'] = {
-          url: `https://trexplorer.broadinstitute.org/#sc=isPathogenic&sd=DESC&showRs=1&searchQuery=${chr}:${pos_range}&showColumns=0i1i2i3i4i7i21i17`,
-          icon: '🔬',
-          color: 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
+          url: `https://trexplorer.broadinstitute.org/#sc=isPathogenic&sd=DESC&showRs=1&searchQuery=${chr}:${pos_range}&showColumns=0i1i2i3i4i7i21i17`
         };
       }
     }
@@ -104,7 +98,7 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
 
   // Format region as chr:start-end (without commas)
   const regionString = `${chr}:${pos}-${stop}`;
-  const length = stop - pos + 1;
+  const length = repeatLength ?? stop - pos + 1;
 
   const copyRegion = () => {
     navigator.clipboard?.writeText(regionString).then(() => {
@@ -135,6 +129,20 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
           {detail && <span className="locus-header-detail">{detail}</span>}
         </div>
       </div>
+      {sizes.length > 0 && (
+        <dl className="locus-header-sizes">
+          {sizes.map(z => (
+            <div key={z.label} title={z.title}>
+              <dt>
+                {z.category && <span className="locus-header-dot" title={CATEGORY_LABEL[z.category] || z.category}
+                  style={{ background: CATEGORY_COLOR[z.category] || '#94A3B8' }} />}
+                {z.label}
+              </dt>
+              <dd>{z.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {Object.keys(databaseUrls).length > 0 && (
         <nav className="locus-header-links" aria-label="External databases">
           {Object.entries(databaseUrls).map(([name, { url }]) => (

@@ -513,9 +513,9 @@ def summarize(entry, res, verdict, inh) -> str:
         elif r.get("units") is None:
             parts.append(f"{lab}: {r.get('length_bp', '?')} bp")
         else:
-            intr = f", {r['n_interruptions']} interruption(s)" if r.get("n_interruptions") else ""
+            intr = f", {r['n_interruptions']} interruption{'' if r['n_interruptions'] == 1 else 's'}" if r.get("n_interruptions") else ""
             if r.get("variant_unit"):
-                parts.append(f"{lab}: {r['units']} pathogenic unit(s) among ~{r.get('benign_units')} repeat units")
+                parts.append(f"{lab}: {r['units']} pathogenic unit{'' if r['units'] == 1 else 's'} among ~{r.get('benign_units')} repeat units")
                 continue
             parts.append(f"{lab}: {r['units']} {short_motif(r['disease_motif'])} ({r['category'].replace('_', ' ')}{intr})")
     pmin = entry.get("pathogenic_min")

@@ -1,0 +1,30 @@
+.figure-scrim { align-items: center; padding: 1.5rem; }
+.figure-dialog { display: flex; flex-direction: column; width: min(980px, 100%); max-height: 100%; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); color: var(--text-primary); box-shadow: var(--shadow-pop); }
+.figure-dialog header { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 0.7rem 0.7rem 1.25rem; }
+.figure-dialog h2 { font-size: var(--fs-lg); font-weight: 600; }
+.figure-preview { flex: 1 1 auto; min-height: 140px; padding: 1.5rem; overflow: auto; border-block: 1px solid var(--border); background: var(--surface-3); text-align: center; }
+.figure-preview img { display: inline-block; height: auto; max-width: 100%; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.figure-preview.transparent img { background: repeating-conic-gradient(#d5d7de 0 25%, #ffffff 0 50%) 0 0 / 16px 16px; }
+.figure-options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem 1.5rem; padding: 1rem 1.25rem; color: var(--text-secondary); font-size: var(--fs-sm); }
+.figure-options > div > span, .figure-title { display: block; }
+.figure-title { flex: 1 1 100%; }
+.figure-title input { display: block; width: 100%; margin-top: 0.3rem; background: var(--surface-2); color: var(--text-primary); }
+.figure-choices { display: inline-flex; margin-top: 0.3rem; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); }
+.figure-choices button { padding: 0.3rem 0.7rem; border-radius: 0; background: transparent; color: var(--text-secondary); font-size: var(--fs-sm); }
+.figure-choices button + button { border-left: 1px solid var(--border); }
+.figure-choices button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
+.figure-check { display: inline-flex; align-items: center; gap: 0.4rem; padding-bottom: 0.35rem; }
+.figure-dialog footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: 0.8rem 1.25rem; border-top: 1px solid var(--border); }
+.figure-dialog footer > span { margin-right: auto; color: var(--text-muted); font-size: var(--fs-sm); }
+
+.batch-dialog { width: min(640px, 100%); }
+.batch-body { flex: 1 1 auto; min-height: 0; padding: 0.4rem 1.25rem 1rem; border-top: 1px solid var(--border); overflow: auto; }
+.batch-body fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.batch-body fieldset > p { margin-top: 0.8rem; }
+.batch-body h3 { margin: 0.9rem 0 0.35rem; font-size: var(--fs-md); font-weight: 600; }
+.batch-body textarea { display: block; width: 100%; margin: 0.35rem 0; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: var(--fs-sm); resize: vertical; }
+.batch-body .muted { color: var(--text-muted); font-size: var(--fs-sm); }
+.batch-line { display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0; }
+.batch-dialog .figure-options { border-top: 1px solid var(--border); }
+.batch-dialog progress { width: 100%; accent-color: var(--accent); }
+.batch-dialog footer > span { flex: 1; }

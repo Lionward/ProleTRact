@@ -95,7 +95,7 @@ const NoSomatic: React.FC<{ status: SomaticStatus }> = ({ status }) => (
     <ul>
       <li>Run <code>tandemtwister somatic -b sample.bam … -o sample</code> (TandemTwister ≥ v0.6.0). It writes <code>sample.somatic.tsv.gz</code> next to <code>sample.vcf.gz</code>; load that VCF here.</li>
       <li>Best with a phased BAM (<code>-btg 1</code>) and ≥ 10 reads per copy (about 30×). For tumour/normal, run the normal first and pass it to the tumour with <code>-nm</code>.</li>
-      {status.has_molecules && <li>This run has a molecule table: the Locus page shows every read under <i>Somatic &amp; reads</i>.</li>}
+      {status.has_molecules && <li>This run has a molecule table: the Locus page shows every read under <i>Somatic</i>.</li>}
     </ul>
   </div>
 );
@@ -377,7 +377,7 @@ const ErrorModelCard: React.FC<{ m: ErrorModel }> = ({ m }) => {
                 <th style={{ textAlign: 'right' }}>{ms} bp</th>
                 {m.length_classes.map(ln => {
                   const c = cell(ms, ln);
-                  if (!c) return <td key={ln} style={{ background: 'transparent', color: '#94a3b8' }}>–</td>;
+                  if (!c) return <td key={ln} style={{ background: 'transparent', color: 'var(--text-muted)' }}>–</td>;
                   const bg = color(c.error_rate);
                   const dark = ramp.indexOf(bg) >= 5;
                   return (

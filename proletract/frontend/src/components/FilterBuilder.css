@@ -1,14 +1,9 @@
 .filter-builder {
-  background: rgba(102, 126, 234, 0.05);
-  border: 1px solid rgba(102, 126, 234, 0.2);
-  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: 1.5rem;
   margin: 1.5rem 0;
-}
-
-[data-theme="light"] .filter-builder {
-  background: #f8f9fa;
-  border-color: #dee2e6;
 }
 
 .filter-builder-header {
@@ -22,18 +17,14 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1.25rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   margin: 0;
-  color: #667eea;
-}
-
-[data-theme="light"] .filter-builder-title {
-  color: #495057;
+  color: var(--accent-text);
 }
 
 .filter-icon {
-  font-size: 1.5rem;
+  font-size: var(--fs-2xl);
 }
 
 .filter-section {
@@ -46,34 +37,29 @@
 
 .filter-label {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: #374151;
+  color: var(--text-secondary);
   margin-bottom: 0.75rem;
-}
-
-[data-theme="light"] .filter-label {
-  color: #212529;
 }
 
 .filter-input {
   width: 100%;
   padding: 0.625rem 0.75rem;
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   outline: none;
-  transition: all 0.2s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 [data-theme="light"] .filter-input {
-  border-color: #ced4da;
-  background: #ffffff;
+  background: var(--surface-1);
 }
 
 .filter-input:focus {
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .filter-input-number {
@@ -88,8 +74,8 @@
 }
 
 .filter-range-separator {
-  color: #9ca3af;
-  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
 }
 
 .filter-chips {
@@ -100,29 +86,24 @@
 
 .filter-chip {
   padding: 0.375rem 0.75rem;
-  background: #ffffff;
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  border-radius: 16px;
-  font-size: 0.875rem;
-  color: #667eea;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-md);
+  color: var(--accent-text);
   cursor: pointer;
-  transition: all 0.2s;
-}
-
-[data-theme="light"] .filter-chip {
-  border-color: #ced4da;
-  color: #495057;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .filter-chip:hover {
-  background: rgba(102, 126, 234, 0.1);
-  border-color: rgba(102, 126, 234, 0.5);
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
 }
 
 .filter-chip.selected {
-  background: #667eea;
+  background: var(--accent);
   color: #ffffff;
-  border-color: #667eea;
+  border-color: var(--accent);
 }
 
 .quick-filters {
@@ -133,30 +114,25 @@
 
 .quick-filter-btn {
   padding: 0.5rem 1rem;
-  background: #ffffff;
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  border-radius: 6px;
-  font-size: 0.875rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   font-weight: 500;
-  color: #667eea;
+  color: var(--accent-text);
   cursor: pointer;
-  transition: all 0.2s;
-}
-
-[data-theme="light"] .quick-filter-btn {
-  border-color: #ced4da;
-  color: #495057;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .quick-filter-btn:hover {
-  background: rgba(102, 126, 234, 0.1);
-  border-color: rgba(102, 126, 234, 0.5);
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
 }
 
 .quick-filter-btn.selected {
-  background: #667eea;
+  background: var(--accent);
   color: #ffffff;
-  border-color: #667eea;
+  border-color: var(--accent);
 }
 
 .filter-checkboxes {
@@ -170,12 +146,8 @@
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
-  font-size: 0.875rem;
-  color: #374151;
-}
-
-[data-theme="light"] .filter-checkbox {
-  color: #212529;
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
 }
 
 .filter-checkbox input[type="checkbox"] {
@@ -207,30 +179,25 @@
 .filter-preset-btn {
   flex: 1;
   padding: 0.5rem 0.75rem;
-  background: #ffffff;
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  border-radius: 6px;
-  font-size: 0.875rem;
-  color: #667eea;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
+  color: var(--accent-text);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
   text-align: left;
 }
 
-[data-theme="light"] .filter-preset-btn {
-  border-color: #ced4da;
-  color: #495057;
-}
-
 .filter-preset-btn:hover {
-  background: rgba(102, 126, 234, 0.1);
-  border-color: rgba(102, 126, 234, 0.5);
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
 }
 
 .filter-preset-btn.active {
-  background: #667eea;
+  background: var(--accent);
   color: #ffffff;
-  border-color: #667eea;
+  border-color: var(--accent);
 }
 
 .filter-preset-delete {
@@ -238,28 +205,28 @@
   height: 28px;
   padding: 0;
   background: transparent;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 6px;
-  color: #ef4444;
-  font-size: 1.25rem;
+  border: 1px solid var(--bad-border);
+  border-radius: var(--radius);
+  color: var(--bad-text);
+  font-size: var(--fs-xl);
   line-height: 1;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .filter-preset-delete:hover {
-  background: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.5);
+  background: var(--bad-soft);
+  border-color: var(--bad-border);
 }
 
 .filter-presets-empty {
   padding: 1rem;
   text-align: center;
-  color: #9ca3af;
-  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
   font-style: italic;
 }
 
@@ -268,17 +235,17 @@
   justify-content: flex-end;
   margin-top: 1.5rem;
   padding-top: 1.5rem;
-  border-top: 1px solid rgba(102, 126, 234, 0.2);
+  border-top: 1px solid var(--border);
 }
 
 .filter-btn {
   padding: 0.625rem 1.25rem;
-  border: 1px solid rgba(102, 126, 234, 0.3);
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .filter-btn:disabled {
@@ -287,32 +254,32 @@
 }
 
 .filter-btn-primary {
-  background: #667eea;
+  background: var(--accent);
   color: #ffffff;
-  border-color: #667eea;
+  border-color: var(--accent);
 }
 
 .filter-btn-primary:hover:not(:disabled) {
-  background: #5568d3;
-  border-color: #5568d3;
+  background: var(--accent-hover);
+  border-color: var(--accent);
 }
 
 .filter-btn-secondary {
   background: transparent;
-  color: #667eea;
+  color: var(--accent-text);
 }
 
 .filter-btn-secondary:hover {
-  background: rgba(102, 126, 234, 0.1);
-  border-color: rgba(102, 126, 234, 0.5);
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
 }
 
 .filter-btn-link {
   background: none;
   border: none;
-  color: #667eea;
+  color: var(--accent-text);
   padding: 0.25rem 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-md);
 }
 
 .filter-btn-link:hover {
@@ -326,7 +293,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -334,23 +301,19 @@
 }
 
 .filter-dialog {
-  background: #ffffff;
-  border-radius: 12px;
+  background: var(--surface-1);
+  border-radius: var(--radius-lg);
   padding: 1.5rem;
   min-width: 400px;
   max-width: 90vw;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-}
-
-[data-theme="light"] .filter-dialog {
-  background: #ffffff;
+  box-shadow: var(--shadow-pop);
 }
 
 .filter-dialog-title {
   margin: 0 0 1rem 0;
-  font-size: 1.125rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
-  color: #374151;
+  color: var(--text-secondary);
 }
 
 .filter-dialog-actions {
@@ -359,5 +322,5 @@
   gap: 0.75rem;
   margin-top: 1.5rem;
 }
-.filter-label-hint { margin-left: 0.4rem; font-weight: 400; text-transform: none; opacity: 0.6; font-size: 0.7rem; }
+.filter-label-hint { margin-left: 0.4rem; font-weight: 400; text-transform: none; opacity: 0.6; font-size: var(--fs-xs); }
 .filter-chip-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }

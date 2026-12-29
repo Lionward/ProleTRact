@@ -1,55 +1,25 @@
-.tutorial-trigger-button {
-  position: fixed;
-  bottom: 1rem;
-  left: 1rem;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: var(--primary-color, #667eea);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-  transition: all 0.2s ease;
-}
-
-.tutorial-trigger-button:hover {
-  background: var(--primary-color-hover, #5568d3);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
-}
-
-.tutorial-icon {
-  font-size: 1.25rem;
-}
-
 .tutorial-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--scrim);
   z-index: 10000;
 }
 
 .tutorial-highlight {
-  border: 3px solid var(--primary-color, #667eea);
-  border-radius: 8px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--primary-color);
+  border-radius: var(--radius);
+  box-shadow: none;
   z-index: 10001;
   pointer-events: none;
 }
 
 .tutorial-modal {
-  background: var(--card-bg, #ffffff);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
   width: 350px;
   max-width: 90vw;
   z-index: 10002;
@@ -62,20 +32,20 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .tutorial-progress {
-  font-size: 0.875rem;
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
 }
 
 .tutorial-close {
   background: transparent;
   border: none;
-  font-size: 1.25rem;
-  color: var(--text-secondary, #6b7280);
+  font-size: var(--fs-xl);
+  color: var(--text-secondary);
   cursor: pointer;
   padding: 0.25rem;
   line-height: 1;
@@ -87,15 +57,15 @@
 
 .tutorial-content h3 {
   margin: 0 0 0.75rem 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
 }
 
 .tutorial-content p {
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--text-secondary, #6b7280);
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
   line-height: 1.6;
 }
 
@@ -103,18 +73,18 @@
   display: flex;
   gap: 0.5rem;
   padding: 1rem 1.5rem;
-  border-top: 1px solid var(--border-color, #e5e7eb);
+  border-top: 1px solid var(--border-color);
   justify-content: space-between;
 }
 
 .tutorial-button {
   padding: 0.5rem 1rem;
   border: none;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .tutorial-button:disabled {
@@ -123,83 +93,79 @@
 }
 
 .tutorial-button-primary {
-  background: var(--primary-color, #667eea);
-  color: white;
+  background: var(--primary-color);
+  color: #fff;
 }
 
 .tutorial-button-primary:hover:not(:disabled) {
-  background: var(--primary-color-hover, #5568d3);
+  background: var(--primary-color-hover);
 }
 
 .tutorial-button-secondary {
-  background: var(--bg-secondary, #f3f4f6);
-  color: var(--text-primary, #111827);
-  border: 1px solid var(--border-color, #e5e7eb);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
 }
 
 .tutorial-button-secondary:hover:not(:disabled) {
-  background: var(--bg-hover, #e5e7eb);
+  background: var(--bg-hover);
 }
 
 .tutorial-button-skip {
   background: transparent;
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
   border: none;
 }
 
 .tutorial-button-skip:hover {
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
 }
 
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
   .tutorial-modal {
-    background: var(--card-bg-dark, #1f2937);
+    background: var(--card-bg-dark);
   }
 
   .tutorial-header {
-    border-bottom-color: var(--border-color-dark, #374151);
+    border-bottom-color: var(--border-color-dark);
   }
 
   .tutorial-progress {
-    color: var(--text-secondary-dark, #9ca3af);
+    color: var(--text-secondary-dark);
   }
 
   .tutorial-close {
-    color: var(--text-secondary-dark, #9ca3af);
+    color: var(--text-secondary-dark);
   }
 
   .tutorial-content h3 {
-    color: var(--text-primary-dark, #f9fafb);
+    color: var(--text-primary-dark);
   }
 
   .tutorial-content p {
-    color: var(--text-secondary-dark, #9ca3af);
+    color: var(--text-secondary-dark);
   }
 
   .tutorial-actions {
-    border-top-color: var(--border-color-dark, #374151);
+    border-top-color: var(--border-color-dark);
   }
 
   .tutorial-button-secondary {
-    background: var(--bg-secondary-dark, #111827);
-    color: var(--text-primary-dark, #f9fafb);
-    border-color: var(--border-color-dark, #374151);
+    background: var(--bg-secondary-dark);
+    color: var(--text-primary-dark);
+    border-color: var(--border-color-dark);
   }
 
   .tutorial-button-secondary:hover:not(:disabled) {
-    background: var(--bg-hover-dark, #374151);
+    background: var(--bg-hover-dark);
   }
 
   .tutorial-button-skip {
-    color: var(--text-secondary-dark, #9ca3af);
+    color: var(--text-secondary-dark);
   }
 
   .tutorial-button-skip:hover {
-    color: var(--text-primary-dark, #f9fafb);
+    color: var(--text-primary-dark);
   }
 }
-
-
-
-

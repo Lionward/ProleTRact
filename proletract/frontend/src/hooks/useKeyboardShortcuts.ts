@@ -11,6 +11,9 @@ export interface KeyboardShortcut {
   description: string;
 }
 
+/** How Ctrl is written on this computer */
+export const MOD_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+
 export const useKeyboardShortcuts = (shortcuts: KeyboardShortcut[]) => {
   // Keep the latest shortcuts in a ref so the listener is registered once,
   // not on every render (callers rebuild the array each render).
@@ -19,6 +22,9 @@ export const useKeyboardShortcuts = (shortcuts: KeyboardShortcut[]) => {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // An open dialog has its own keys
+      if (document.querySelector('[aria-modal="true"]')) return;
+
       // Ignore if user is typing in an input, textarea, select or contenteditable
       const target = event.target as HTMLElement;
       if (
@@ -27,12 +33,14 @@ export const useKeyboardShortcuts = (shortcuts: KeyboardShortcut[]) => {
         target.tagName === 'SELECT' ||
         target.isContentEditable
       ) {
-        return;
+        // ⌘K works from everywhere
+        if (!((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) return;
       }
 
       for (const shortcut of shortcutsRef.current) {
         const ctrlMatch = shortcut.ctrl ? event.ctrlKey || event.metaKey : !event.ctrlKey && !event.metaKey;
-        const shiftMatch = shortcut.shift ? event.shiftKey : !event.shiftKey;
+        // which characters need Shift depends on the keyboard layout
+        const shiftMatch = '?/'.includes(shortcut.key) || !!shortcut.shift === event.shiftKey;
         const altMatch = shortcut.alt ? event.altKey : !event.altKey;
         const keyMatch = event.key.toLowerCase() === shortcut.key.toLowerCase();
 
@@ -51,8 +59,7 @@ export const useKeyboardShortcuts = (shortcuts: KeyboardShortcut[]) => {
 
 // Common keyboard shortcuts for the app
 export const createAppShortcuts = (handlers: {
-  onSearch?: () => void | boolean;
-  onExport?: () => void;
+  onSearch?: () => void;
   onNextRegion?: () => void;
   onPrevRegion?: () => void;
   onHelp?: () => void;
@@ -60,28 +67,17 @@ export const createAppShortcuts = (handlers: {
   const shortcuts: KeyboardShortcut[] = [];
 
   if (handlers.onSearch) {
-    shortcuts.push({
-      key: 'f',
-      ctrl: true,
-      action: handlers.onSearch,
-      description: 'Search regions',
-    });
-  }
-
-  if (handlers.onExport) {
-    shortcuts.push({
-      key: 'e',
-      ctrl: true,
-      action: handlers.onExport,
-      description: 'Export data',
-    });
+    shortcuts.push(
+      { key: 'k', ctrl: true, action: handlers.onSearch, description: 'Search genes, loci and pages' },
+      { key: '/', action: handlers.onSearch, description: 'Search genes, loci and pages' },
+    );
   }
 
   if (handlers.onNextRegion) {
     shortcuts.push({
       key: 'ArrowRight',
       action: handlers.onNextRegion,
-      description: 'Next region',
+      description: 'Next locus (Locus tab)',
     });
   }
 
@@ -89,22 +85,17 @@ export const createAppShortcuts = (handlers: {
     shortcuts.push({
       key: 'ArrowLeft',
       action: handlers.onPrevRegion,
-      description: 'Previous region',
+      description: 'Previous locus (Locus tab)',
     });
   }
 
   if (handlers.onHelp) {
     shortcuts.push({
       key: '?',
-      shift: true,
       action: handlers.onHelp,
-      description: 'Show help',
+      description: 'Show these shortcuts',
     });
   }
 
   return shortcuts;
 };
-
-
-
-

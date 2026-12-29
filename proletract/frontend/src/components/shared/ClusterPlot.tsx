@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import Icon from '../Icon';
 import '../PopulationComparison.css';
 import { maxOf, standardScaler } from '../../lib/clusterStats';
 import { useClustering } from '../../lib/statsWorker';
@@ -93,7 +94,7 @@ const ClusterPlot: React.FC<ClusterPlotProps> = memo(({ sequences, motifIdsList 
             <span className="cluster-suggested">(Suggested: {suggestedK})</span>
             {actualNumClusters > 0 && actualNumClusters < actualK && (
               <span className="cluster-warning" title={`Only ${actualNumClusters} clusters were created (some clusters were empty)`}>
-                ⚠️ Actual: {actualNumClusters}
+                <Icon name="warning" /> Actual: {actualNumClusters}
               </span>
             )}
           </label>

@@ -6,6 +6,7 @@ whose truth.tsv holds the expected value of every allele.
 Run:  pytest -q tests
 """
 import csv
+from concurrent.futures import Future
 from pathlib import Path
 
 import pysam
@@ -69,9 +70,9 @@ def test_per_hap_handles_joined_strings_and_homozygous_single_values():
     assert per_hap(None, 2) == [None, None]
 
 
-def _write_vcf(path, records, sample="S", fmt_lines=()):
+def _write_vcf(path, records, sample="S", fmt_lines=(), version="v0.4.0"):
     h = pysam.VariantHeader()
-    h.add_line("##source=tandemTwisterv0.4.0")
+    h.add_line(f"##source=tandemTwister{version}")
     h.add_line("##command=tandemtwister germline -s 0 -sn S")
     h.add_line("##contig=<ID=chr1,length=100000>")
     h.add_line('##INFO=<ID=MOTIFS,Number=1,Type=String,Description="m">')
@@ -118,6 +119,35 @@ def test_alt_index_not_shifted_by_dot_alt(tmp_path):
     rec = parse_record(path, "chr1:500-504")
     assert rec["alt_allele1"] == "TCACACA" and rec["alt_allele2"] == "TCA"
     assert rec["gt"] == "1/2"
+
+
+@pytest.mark.parametrize("version", ["v2.0.1", "v0.3.0"])
+def test_old_files_list_one_alt_per_haplotype(tmp_path, version):
+    # GT only compares copy numbers there: an ALT that GT leaves out is still the allele
+    path = _write_vcf(tmp_path / "old.vcf.gz", [
+        (500, "TCACA", ("TCACACA",), "chr1:499-504", (0,)),
+        (600, "TCACA", ("TCACA", "TCATA"), "chr1:599-604", (0, 1)),
+        (700, "TCACA", ("TCA", "TCACACA"), "chr1:699-704", (1, 2)),
+        (800, "TCACA", ("TCACACA",), "chr1:799-804", (None,)),
+    ], version=version)
+    hap = parse_record_assembly(path, "chr1:500-504")
+    assert hap["alt_allele"] == "TCACACA" and hap["gt"] == "0"  # GT is shown as written
+    het = parse_record(path, "chr1:600-604")
+    assert (het["alt_allele1"], het["alt_allele2"]) == ("TCACA", "TCATA")
+    both = parse_record(path, "chr1:700-704")
+    assert (both["alt_allele1"], both["alt_allele2"]) == ("TCA", "TCACACA")
+    nocall = parse_record_assembly(path, "chr1:800-804")
+    assert nocall["missing"] and nocall["alt_allele"] == ""
+
+
+def test_new_files_follow_the_genotype(tmp_path):
+    path = _write_vcf(tmp_path / "new.vcf.gz", [
+        (500, "TCACA", ("TCACACA",), "chr1:499-504", (0,)),
+        (600, "TCACA", ("TCACACA",), "chr1:599-604", (0, 1)),
+    ])
+    assert parse_record_assembly(path, "chr1:500-504")["alt_allele"] == "TCACA"
+    het = parse_record(path, "chr1:600-604")
+    assert (het["alt_allele1"], het["alt_allele2"]) == ("TCACA", "TCACACA")
 
 
 # ------------------------------------------------- simulated cohort vs truth
@@ -671,6 +701,14 @@ class _ThreadPool:
     def __exit__(self, *a):
         return False
 
+    def submit(self, fn, arg):
+        future = Future()
+        try:
+            future.set_result(fn(arg))
+        except Exception as e:
+            future.set_exception(e)
+        return future
+
     def map(self, fn, it):
         return map(fn, it)
 
@@ -728,6 +766,38 @@ def test_filter_records_carry_gene_and_verdict(sim, client):
     nonnormal = client.post("/api/vcf/filter-advanced", json={
         "vcf_path": vcf, "clinical_verdicts": ["pathogenic_range", "pathogenic_range_single_allele"]}).json()
     assert all(r["clinical_verdict"].startswith("pathogenic_range") for r in nonnormal["records"])
+
+
+def test_search_and_page_find_catalog_loci_by_overlap(client):
+    vcf = str(REAL_V040)
+    d = client.get("/api/vcf/search", params={"vcf_path": vcf, "q": "fmr1"}).json()
+    hit = d["genes"][0]
+    assert hit["gene"] == "FMR1" and hit["region"] and hit["region"] != hit["catalog_region"]
+    # catalog coordinates differ from POS-END: the page must still be found, under the VCF's own name
+    page = client.get("/api/vcf/region-page", params={"vcf_path": vcf, "region": hit["catalog_region"]}).json()
+    assert page["success"] and page["region"] == hit["region"]
+    by_index = client.get("/api/vcf/region-by-index", params={"vcf_path": vcf, "region_index": page["index"]}).json()
+    assert by_index["region"] == hit["region"]
+    # in the VCF, but hidden by the genotype filter
+    hidden = client.get("/api/vcf/region-page", params={"vcf_path": vcf, "region": hit["region"], "genotype_filter": "9/9"})
+    assert hidden.status_code == 200 and hidden.json()["success"] is False and hidden.json()["region"] == hit["region"]
+    assert client.get("/api/vcf/region-page", params={"vcf_path": vcf, "region": "chr1:1-2"}).status_code == 404
+
+
+def test_search_by_disease_and_coordinates(client):
+    vcf = str(REAL_V040)
+    ask = lambda q: client.get("/api/vcf/search", params={"vcf_path": vcf, "q": q}).json()
+    assert any(g["gene"] == "HTT" for g in ask("huntington")["genes"])
+    region = ask("HTT")["genes"][0]["region"]
+    chrom, span = region.split(":")
+    start = int(span.split("-")[0])
+    assert ask(f"{chrom}:{start:,}-{start + 5:,}")["regions"] == [region]
+    assert region in ask(region[:9])["regions"]
+    # a single position inside the locus, in any spelling of the chromosome
+    assert ask(f"{chrom}:{start + 5:,}")["regions"][0] == region
+    assert ask(f"{chrom[3:]}:{start + 5}")["regions"][0] == region
+    assert ask(f"{chrom.upper()}:{start + 5}")["regions"][0] == region
+    assert ask("  ") == {"genes": [], "regions": []}
 
 
 def test_muc1_frameshift_unit_not_called_from_rotations():
@@ -854,3 +924,37 @@ def test_package_version_and_cli():
     from proletract import __version__
     out = subprocess.run([sys.executable, "-m", "proletract.cli.main", "--version"], capture_output=True, text=True, cwd=REPO)
     assert out.returncode == 0 and __version__ in out.stdout
+
+
+def test_map_files_keeps_order_and_survives_a_bad_file(monkeypatch):
+    assert backend.map_files(int, ["3", "x", "1"]) == [3, None, 1]
+    monkeypatch.setattr(backend, "SERIAL_SECONDS", 0)          # everything in worker processes
+    assert backend.map_files(int, ["3", "x", "1"]) == [3, None, 1]
+    assert backend.map_files(int, []) == []
+
+
+def test_catalog_search_puts_the_exact_gene_first(client):
+    genes = [r["gene"] for r in client.get("/api/pathogenic/search", params={"gene": "ATXN1"}).json()["regions"]]
+    assert genes[0] == "ATXN1" and "ATXN10" in genes
+    assert "ATXN1" in [r["gene"] for r in client.get("/api/pathogenic/search", params={"gene": "spinocerebellar"}).json()["regions"]]
+
+
+def test_cohort_loaded_again_sees_new_files(sim, client, tmp_path):
+    import shutil
+    out, _, _ = sim
+    files = sorted((out / "reads").glob("*.vcf.gz"))
+    folder = tmp_path / "grows"
+    folder.mkdir()
+    def add(f):
+        for g in (f, Path(str(f) + ".tbi")):
+            shutil.copy(g, folder)
+    def names():
+        assert client.post("/api/population/load", json={"folder_path": f"{folder}/"}).status_code == 200
+        r = client.get("/api/population/region/chr6:16327633-16327729/ids", params={"folder_path": f"{folder}/"})
+        return [x["sample_name"] for x in r.json()["sample_ids"]]
+    add(files[0])
+    assert len(names()) == 1
+    assert client.get("/api/population/regions", params={"folder_path": f"{folder}/"}).json()["cached"] is False
+    add(files[1])
+    assert names() == sorted(names()) and len(names()) == 2
+    assert client.get("/api/population/regions", params={"folder_path": f"{folder}/"}).json()["cached"] is False

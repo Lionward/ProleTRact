@@ -147,6 +147,37 @@ def allele_seq(rec, idx: Optional[int]) -> Optional[str]:
     return None
 
 
+def alts_per_haplotype(header) -> bool:
+    """
+    True for VCFs of TandemTwister before v0.4.0 (including the early "v2.0.1"
+    builds). They list one ALT per haplotype, and GT only says whether the
+    *copy number* differs from the reference: GT 0 can come with an ALT that
+    is not REF, and in a 0/1 call the second ALT is haplotype 2.
+    """
+    m = re.match(r"v?(\d+)\.(\d+)", tt_version(header) or "")
+    if not m:
+        return False
+    major, minor = int(m.group(1)), int(m.group(2))
+    return (major, minor) == (2, 0) or (major == 0 and minor < 4)
+
+
+def sample_seqs(rec, alleles: List[Optional[int]], per_haplotype: bool) -> List[Optional[str]]:
+    """
+    Sequence of each haplotype (None = no call). An allele equal to the
+    reference (GT 0, or ALT '.') gives REF.
+
+    With ``per_haplotype`` (see alts_per_haplotype) and an ALT that GT does not
+    refer to, haplotype i is the i-th ALT. Otherwise GT decides.
+    """
+    alts = rec.alts or ()
+    if per_haplotype and len(alts) == len(alleles):
+        used = set(alleles)
+        if any(i not in used for i in range(1, len(alts) + 1)):
+            return [None if a is None else (rec.ref if s in (None, ".", "*") else s)
+                    for a, s in zip(alleles, alts)]
+    return [None if a is None else (allele_seq(rec, a) or rec.ref) for a in alleles]
+
+
 def to_number(value: Any) -> Optional[float]:
     if value is None or value == ".":
         return None
@@ -288,4 +319,23 @@ def is_somatic_run(header) -> bool:
 
 def header_info(vcf) -> dict:
     h = vcf.header
-    return {"tt_version": tt_version(h), "sample_sex": sample_sex(h), "somatic_run": is_somatic_run(h)}
+    return {"tt_version": tt_version(h), "sample_sex": sample_sex(h), "somatic_run": is_somatic_run(h),
+            "alts_per_haplotype": alts_per_haplotype(h)}
+
+
+def model_changes(rec) -> dict:
+    """What the models of TandemTwister >= v0.8.1 changed at a locus, None for a model that changed nothing.
+
+    ``stutter``: two alleles were made one (STM, STM_LEN, STM_DP), the kept allele is first.
+    ``runs``: for each allele the runs of one base that got another length (HPM_RUNS, "A14>15&T9>10,.")."""
+    stutter = None
+    lengths = [to_number(x) for x in as_list(info_get(rec, "STM_LEN"))]
+    if len(lengths) == 2 and None not in lengths:
+        reads = [to_number(x) for x in as_list(info_get(rec, "STM_DP"))]
+        posterior = to_number(info_get(rec, "STM"))
+        stutter = {"posterior": None if posterior is None else round(posterior, 3), "lengths": [int(x) for x in lengths],
+                   "reads": [int(x) for x in reads] if len(reads) == 2 and None not in reads else None}
+    text = ",".join(str(x) for x in as_list(info_get(rec, "HPM_RUNS")))
+    runs = [[{"base": b, "from": int(n), "to": int(m)} for b, n, m in re.findall(r"([ACGTN])(\d+)>(\d+)", allele)]
+            for allele in text.split(",")] if text else []
+    return {"stutter": stutter, "runs": runs if any(runs) else None}

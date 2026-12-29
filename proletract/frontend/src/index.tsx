@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
-import { SessionProvider } from './contexts/SessionContext';
+import Notifications from './components/Notifications';
 import { ThemeProvider } from './contexts/ThemeContext';
 
 const root = ReactDOM.createRoot(
@@ -10,11 +10,10 @@ const root = ReactDOM.createRoot(
 );
 root.render(
   <React.StrictMode>
-    <SessionProvider>
-      <ThemeProvider>
-        <App />
-      </ThemeProvider>
-    </SessionProvider>
+    <ThemeProvider>
+      <App />
+      <Notifications />
+    </ThemeProvider>
   </React.StrictMode>
 );
 

@@ -1,93 +1,60 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FilterResponse } from '../types';
-import { RegionSearchBar } from './RegionVisualization';
-import FileBrowser from './FileBrowser';
+import Icon, { IconName } from './Icon';
+import DataSource from './DataSource';
 import './Sidebar.css';
 import { usePopulationCoverage } from '../lib/populationCoverage';
 
-/** One line under the population header: how much of the sample it covers. */
+/** How much of the sample the population folder covers. */
 const PopulationCoverageLine: React.FC<{ folder: string; vcfPath: string }> = ({ folder, vcfPath }) => {
   const { coverage, loading } = usePopulationCoverage(folder, vcfPath);
-  if (loading) return <div className="pop-coverage-line">Checking coverage…</div>;
+  if (loading) return <>Checking coverage…</>;
   if (!coverage) return null;
-  const none = coverage.shared_count === 0;
   return (
-    <div className={`pop-coverage-line ${none ? 'none' : ''}`}
+    <span className={coverage.shared_count === 0 ? 'none' : ''}
       title={`${coverage.population_files} files, ${coverage.population_loci} loci in the population`}>
-      {none ? '⚠ ' : ''}{coverage.population_files} files · covers {coverage.shared_count} of your {coverage.sample_loci} loci
-    </div>
+      {coverage.population_files} files, {coverage.shared_count === 0 ? 'none' : coverage.shared_count.toLocaleString('en-US')} of your {coverage.sample_loci.toLocaleString('en-US')} loci
+    </span>
   );
 };
 
-// Sidebar component with resizable functionality
-
 type AppMode = 'individual' | 'cohort-read' | 'cohort-assembly';
+
+const MODES: Array<{ mode: AppMode; icon: IconName; label: string; description: string }> = [
+  { mode: 'individual', icon: 'person', label: 'Single sample', description: 'One VCF file' },
+  { mode: 'cohort-read', icon: 'people', label: 'Cohort from reads', description: 'Folder of diploid VCF files' },
+  { mode: 'cohort-assembly', icon: 'dna', label: 'Cohort from assemblies', description: 'Folder with one VCF per haplotype' },
+];
 
 interface SidebarProps {
   mode: AppMode;
   onModeChange: (mode: AppMode) => void;
+  /** The loaded VCF, and its number of loci */
   vcfPath: string;
-  setVcfPath: (path: string) => void;
-  onLoadVCF: () => void;
+  totalLoci?: number | null;
+  onLoadVCF: (path: string) => Promise<boolean>;
   publicVcfFolder: string;
-  setPublicVcfFolder: (path: string) => void;
-  /** Validate and activate a population folder; resolves true on success. */
-  onLoadPublicVCF: (folder: string) => Promise<boolean> | void;
+  onLoadPublicVCF: (folder: string) => Promise<boolean>;
+  onClearPublicVCF: () => void;
   cohortFolder: string;
-  setCohortFolder: (path: string) => void;
-  onLoadCohortFolder: () => void;
-  availableGenotypes: string[];
-  selectedGenotypes: string[];
-  onGenotypeChange: (genotypes: string[]) => void;
+  cohortFiles?: number;
+  cohortLoci: number;
+  loadingCohortLoci: boolean;
+  onLoadCohortFolder: (folder: string) => Promise<boolean>;
   loading: boolean;
-  // Cohort mode region search
-  cohortRegionInput?: string;
-  setCohortRegionInput?: (value: string) => void;
-  onCohortRegionSubmit?: (selectedRegion?: string) => void;
-  cohortAvailableRegions?: string[];
-  loadingCohortRegions?: boolean;
-  cohortLoadProgress?: { current: number; total: number } | null;
-  onOpenSessionManager?: () => void;
+  /** Changes when another part of the app asks to choose a file for the current mode */
+  browseRequest: number;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-  mode,
-  onModeChange,
-  vcfPath,
-  setVcfPath,
-  onLoadVCF,
-  publicVcfFolder,
-  setPublicVcfFolder,
-  onLoadPublicVCF,
-  cohortFolder,
-  setCohortFolder,
-  onLoadCohortFolder,
-  availableGenotypes,
-  selectedGenotypes,
-  onGenotypeChange,
-  loading,
-  cohortRegionInput = '',
-  setCohortRegionInput,
-  onCohortRegionSubmit,
-  cohortAvailableRegions = [],
-  loadingCohortRegions = false,
-  cohortLoadProgress = null,
-  onOpenSessionManager
+  mode, onModeChange, vcfPath, totalLoci, onLoadVCF, publicVcfFolder, onLoadPublicVCF, onClearPublicVCF,
+  cohortFolder, cohortFiles, cohortLoci, loadingCohortLoci, onLoadCohortFolder, loading, browseRequest,
 }) => {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [vcfExpanded, setVcfExpanded] = useState(true);
-  const [populationExpanded, setPopulationExpanded] = useState(true);
-  const [showVcfBrowser, setShowVcfBrowser] = useState(false);
-  const [showPublicFolderBrowser, setShowPublicFolderBrowser] = useState(false);
-  // Typed path; the active population folder changes only after a successful load
-  const [populationDraft, setPopulationDraft] = useState(publicVcfFolder);
-  useEffect(() => { setPopulationDraft(publicVcfFolder); }, [publicVcfFolder]);
-  const loadPopulation = async () => {
-    const ok = await onLoadPublicVCF(populationDraft.trim());
-    if (ok) setPopulationExpanded(false);
-  };
-  const [showCohortFolderBrowser, setShowCohortFolderBrowser] = useState(false);
-  
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth <= 768);
+  useEffect(() => { if (browseRequest) setSidebarCollapsed(false); }, [browseRequest]);
+
+  // On a narrow window the sidebar covers the page: make room once data is open
+  useEffect(() => { if (totalLoci || cohortLoci) setSidebarCollapsed(c => c || window.innerWidth <= 768); }, [totalLoci, cohortLoci, vcfPath, cohortFolder]);
+
   // Resizable sidebar state
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = localStorage.getItem('sidebar-width');
@@ -96,14 +63,6 @@ const Sidebar: React.FC<SidebarProps> = ({
   });
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
-
-  // Auto-collapse sections when files are loaded
-  useEffect(() => {
-    if (availableGenotypes.length > 0 && vcfPath) {
-      setVcfExpanded(false);
-    }
-  }, [availableGenotypes.length, vcfPath]);
-
 
   // Save sidebar width to localStorage and update CSS variable
   useEffect(() => {
@@ -184,293 +143,41 @@ const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
         
-        {!sidebarCollapsed && (
-          <>
-            {/* Mode Selector */}
-            <div className="sidebar-mode-selector">
-              <button
-                className={`sidebar-mode-button ${mode === 'individual' ? 'active' : ''}`}
-                onClick={() => onModeChange('individual')}
-                title="Single VCF file analysis"
-              >
-                <span className="sidebar-mode-icon">🔬</span>
-                <div className="sidebar-mode-content">
-                  <span className="sidebar-mode-label">Individual Mode</span>
-                  <span className="sidebar-mode-description">Single VCF file</span>
-                </div>
-              </button>
-              <button
-                className={`sidebar-mode-button ${mode === 'cohort-read' ? 'active' : ''}`}
-                onClick={() => onModeChange('cohort-read')}
-                title="Cohort with diploid read-based VCF files"
-              >
-                <span className="sidebar-mode-icon">👥</span>
-                <div className="sidebar-mode-content">
-                  <span className="sidebar-mode-label">Cohort (Read-based)</span>
-                  <span className="sidebar-mode-description">Diploid VCF files</span>
-                </div>
-              </button>
-              <button
-                className={`sidebar-mode-button ${mode === 'cohort-assembly' ? 'active' : ''}`}
-                onClick={() => onModeChange('cohort-assembly')}
-                title="Cohort with assembly-based single-haplotype VCF files"
-              >
-                <span className="sidebar-mode-icon">🧬</span>
-                <div className="sidebar-mode-content">
-                  <span className="sidebar-mode-label">Cohort (Assembly-based)</span>
-                  <span className="sidebar-mode-description">Single haplotype</span>
-                </div>
-              </button>
-            </div>
+        <nav className="sidebar-mode-selector" aria-label="Kind of data">
+          {MODES.map(m => (
+            <button key={m.mode} type="button" className={`sidebar-mode-button ${mode === m.mode ? 'active' : ''}`}
+              aria-current={mode === m.mode} onClick={() => onModeChange(m.mode)} title={`${m.label}: ${m.description}`}>
+              <span className="sidebar-mode-icon"><Icon name={m.icon} /></span>
+              <span className="sidebar-mode-content">
+                <span className="sidebar-mode-label">{m.label}</span>
+                <span className="sidebar-mode-description">{m.description}</span>
+              </span>
+            </button>
+          ))}
+        </nav>
 
-            {mode === 'individual' ? (
-              <>
-                {/* Individual Mode: VCF File Input */}
-                <div className="sidebar-section">
-                  <div className="file-accordion">
-                    <div
-                      className="file-accordion-header modern"
-                      onClick={() => setVcfExpanded(!vcfExpanded)}
-                    >
-                      <div className="accordion-title">
-                        <span>Load VCF File</span>
-                        {availableGenotypes.length > 0 && (
-                          <span className="file-status-badge loaded">✓ Loaded</span>
-                        )}
-                      </div>
-                      <span className="accordion-arrow">{vcfExpanded ? '▼' : '▶'}</span>
-                    </div>
-                    {vcfExpanded && (
-                      <div className="file-accordion-content">
-                        <div className="input-group">
-                          <label>
-                            VCF File Path
-                          </label>
-                          <div className="input-with-browse">
-                            <input
-                              type="text"
-                              value={vcfPath}
-                              onChange={(e) => setVcfPath(e.target.value)}
-                              placeholder="/path/to/file.vcf.gz"
-                              onKeyPress={(e) => e.key === 'Enter' && onLoadVCF()}
-                              className="modern-input"
-                            />
-                            <button
-                              type="button"
-                              className="btn-browse"
-                              onClick={() => setShowVcfBrowser(true)}
-                              title="Browse for VCF file"
-                            >
-                              Browse
-                            </button>
-                          </div>
-                        </div>
-                        <button
-                          className="btn btn-primary btn-modern"
-                          onClick={() => onLoadVCF()}
-                          disabled={loading || !vcfPath}
-                        >
-                          {loading ? <span className="spinner" /> : null}
-                          <span>Load VCF</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
+        <div className="sidebar-data" hidden={sidebarCollapsed}>
+          {mode === 'individual' ? (
+            <>
+              <DataSource key="vcf" title="VCF file" loaded={vcfPath} kind="file" placeholder="/path/to/file.vcf.gz" browseRequest={browseRequest}
+                hint="From TandemTwister, bgzipped and tabix-indexed." loadLabel="Load VCF" busy={loading} onLoad={onLoadVCF}
+                detail={totalLoci != null ? `${totalLoci.toLocaleString('en-US')} loci` : undefined} />
+              {vcfPath && (
+                <DataSource key="population" title="Population" loaded={publicVcfFolder} kind="folder" placeholder="/path/to/population/folder"
+                  optional="Compare with a population" hint="A folder of VCF files to compare this sample with." loadLabel="Load population" busy={loading}
+                  onLoad={onLoadPublicVCF} onClear={onClearPublicVCF}
+                  detail={publicVcfFolder ? <PopulationCoverageLine folder={publicVcfFolder} vcfPath={vcfPath} /> : undefined} />
+              )}
+            </>
+          ) : (
+            <DataSource key={mode} title="Cohort folder" loaded={cohortFolder} kind="folder" placeholder="/path/to/cohort/folder" browseRequest={browseRequest}
+              hint={mode === 'cohort-read' ? 'One .vcf.gz file per sample.' : 'One .vcf.gz file per haplotype, named …_h1 and …_h2.'}
+              loadLabel="Load cohort" busy={loading} onLoad={onLoadCohortFolder}
+              detail={[cohortFiles ? `${cohortFiles.toLocaleString('en-US')} files` : '',
+                loadingCohortLoci ? 'reading loci…' : cohortLoci ? `${cohortLoci.toLocaleString('en-US')} loci` : ''].filter(Boolean).join(', ')} />
+          )}
+        </div>
 
-                {/* Individual Mode: Public VCF Folder Input (for Population Analysis) - Optional */}
-                <div className="sidebar-section">
-                  <div className="file-accordion">
-                    <div
-                      className="file-accordion-header modern"
-                      onClick={() => setPopulationExpanded(!populationExpanded)}
-                    >
-                      <div className="accordion-title">
-                        <span>Population Data</span>
-                        <span className="label-badge">Optional</span>
-                        {publicVcfFolder && (
-                          <span className="file-status-badge loaded">✓ Loaded</span>
-                        )}
-                      </div>
-                      <span className="accordion-arrow">{populationExpanded ? '▼' : '▶'}</span>
-                    </div>
-                    {publicVcfFolder && vcfPath && <PopulationCoverageLine folder={publicVcfFolder} vcfPath={vcfPath} />}
-                    {populationExpanded && (
-                      <div className="file-accordion-content">
-                        <div className="input-group">
-                          <label>
-                            Public VCF Folder
-                          </label>
-                          <div className="input-with-browse">
-                            <input
-                              type="text"
-                              value={populationDraft}
-                              onChange={(e) => setPopulationDraft(e.target.value)}
-                              onKeyDown={(e) => { if (e.key === 'Enter' && populationDraft.trim()) loadPopulation(); }}
-                              placeholder="/path/to/population/folder"
-                              title="Path to folder containing population VCF files. Sample names will be extracted from VCF headers."
-                              className="modern-input"
-                            />
-                            <button
-                              type="button"
-                              className="btn-browse"
-                              onClick={() => setShowPublicFolderBrowser(true)}
-                              title="Browse for folder"
-                            >
-                              Browse
-                            </button>
-                          </div>
-                          <div className="input-hint">
-                            For population comparison analysis
-                          </div>
-                        </div>
-                        <button
-                          className="btn btn-secondary btn-modern"
-                          onClick={loadPopulation}
-                          disabled={loading || !populationDraft.trim() || populationDraft.trim() === publicVcfFolder}
-                        >
-                          {loading ? <span className="spinner" /> : null}
-                          <span>{publicVcfFolder && populationDraft.trim() === publicVcfFolder ? 'Population data loaded' : 'Load Population Data'}</span>
-                        </button>
-                        {publicVcfFolder && (
-                          <button className="btn btn-secondary btn-modern" style={{ marginTop: '0.4rem' }}
-                            onClick={() => { setPublicVcfFolder(''); setPopulationDraft(''); }}
-                            title="Stop comparing with the population folder">
-                            <span>Clear population data</span>
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
-            ) : (mode === 'cohort-read' || mode === 'cohort-assembly') ? (
-              <>
-                {/* Cohort Mode: Cohort Folder Input */}
-                <div className="sidebar-section">
-                  <div className="file-accordion">
-                    <div
-                      className="file-accordion-header modern"
-                      onClick={() => setVcfExpanded(!vcfExpanded)}
-                    >
-                      <div className="accordion-title">
-                        <span>Load Cohort Folder</span>
-                        {cohortFolder && publicVcfFolder && (
-                          <span className="file-status-badge loaded">✓ Loaded</span>
-                        )}
-                      </div>
-                      <span className="accordion-arrow">{vcfExpanded ? '▼' : '▶'}</span>
-                    </div>
-                    {vcfExpanded && (
-                      <div className="file-accordion-content">
-                        <div className="input-group">
-                          <label>
-                            Cohort VCF Folder
-                          </label>
-                          <div className="input-with-browse">
-                            <input
-                              type="text"
-                              value={cohortFolder}
-                              onChange={(e) => setCohortFolder(e.target.value)}
-                              placeholder="/path/to/cohort/folder"
-                              title="Path to folder containing cohort VCF files. Sample names will be extracted from VCF headers."
-                              onKeyPress={(e) => e.key === 'Enter' && onLoadCohortFolder()}
-                              className="modern-input"
-                            />
-                            <button
-                              type="button"
-                              className="btn-browse"
-                              onClick={() => setShowCohortFolderBrowser(true)}
-                              title="Browse for folder"
-                            >
-                              Browse
-                            </button>
-                          </div>
-                          <div className="input-hint">
-                            Folder should contain multiple VCF files (.vcf.gz or .vcf). Sample names will be extracted from VCF headers.
-                          </div>
-                        </div>
-                        <button
-                          className="btn btn-primary btn-modern"
-                          onClick={() => onLoadCohortFolder()}
-                          disabled={loading || !cohortFolder}
-                        >
-                          {loading ? <span className="spinner" /> : null}
-                          <span>Load Cohort</span>
-                        </button>
-                        {cohortLoadProgress && cohortLoadProgress.total > 0 && (
-                          <div className="cohort-load-progress-container">
-                            <div className="cohort-load-progress-bar">
-                              <div 
-                                className="cohort-load-progress-fill"
-                                style={{ 
-                                  width: `${(cohortLoadProgress.current / cohortLoadProgress.total) * 100}%` 
-                                }}
-                              />
-                            </div>
-                            <div className="cohort-load-progress-text">
-                              {cohortLoadProgress.current} / {cohortLoadProgress.total} files loaded
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Cohort Mode: Region Search */}
-                {(publicVcfFolder || cohortFolder) && (
-                  <div className="sidebar-section">
-                    <div className="file-accordion">
-                      <div className="file-accordion-header modern" style={{ cursor: 'default' }}>
-                        <div className="accordion-title">
-                          <span>Enter Region</span>
-                        </div>
-                      </div>
-                      <div className="file-accordion-content">
-                        {loadingCohortRegions && (
-                          <div style={{ fontSize: '0.9em', color: '#9ca3af', marginBottom: '0.5rem' }}>
-                            Loading available regions...
-                          </div>
-                        )}
-                        {!loadingCohortRegions && cohortAvailableRegions.length > 0 && (
-                          <div style={{ fontSize: '0.9em', color: '#9ca3af', marginBottom: '0.5rem' }}>
-                            {cohortAvailableRegions.length} regions available
-                          </div>
-                        )}
-                        {setCohortRegionInput && onCohortRegionSubmit && (
-                          <RegionSearchBar
-                            value={cohortRegionInput}
-                            onChange={setCohortRegionInput}
-                            onSubmit={onCohortRegionSubmit}
-                            placeholder="Enter region (e.g., chr1:1000-2000)"
-                            availableRegions={cohortAvailableRegions}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : null}
-
-            {/* Sessions */}
-            {onOpenSessionManager && (
-              <div className="sidebar-section">
-                <button
-                  className="btn btn-secondary btn-modern sidebar-sessions-btn"
-                  onClick={onOpenSessionManager}
-                  title="Manage saved sessions"
-                >
-                  <span className="sidebar-sessions-icon">💾</span>
-                  <span>Sessions</span>
-                </button>
-              </div>
-            )}
-
-          </>
-        )}
-        
         {/* Resize Handle */}
         {!sidebarCollapsed && (
           <div
@@ -488,7 +195,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         title="Collapse sidebar"
         aria-label="Collapse sidebar"
       >
-        ◀
+        <Icon name="chevron-left" />
       </button>
       
       <button 
@@ -497,40 +204,13 @@ const Sidebar: React.FC<SidebarProps> = ({
         title="Expand sidebar"
         aria-label="Expand sidebar"
       >
-        ▶
+        <Icon name="chevron-right" />
       </button>
       
       {/* Overlay for mobile when sidebar is open */}
       {!sidebarCollapsed && <div className="sidebar-overlay" onClick={() => setSidebarCollapsed(true)}></div>}
-
-      {/* File browsers */}
-      <FileBrowser
-        isOpen={showVcfBrowser}
-        onClose={() => setShowVcfBrowser(false)}
-        onSelect={(path) => { setVcfPath(path); setShowVcfBrowser(false); }}
-        mode="file"
-        initialPath={vcfPath ? vcfPath.replace(/\/[^/]+$/, '') : ''}
-        title="Select VCF File"
-      />
-      <FileBrowser
-        isOpen={showPublicFolderBrowser}
-        onClose={() => setShowPublicFolderBrowser(false)}
-        onSelect={(path) => { setPopulationDraft(path); setShowPublicFolderBrowser(false); }}
-        mode="folder"
-        initialPath={publicVcfFolder || ''}
-        title="Select Population Folder"
-      />
-      <FileBrowser
-        isOpen={showCohortFolderBrowser}
-        onClose={() => setShowCohortFolderBrowser(false)}
-        onSelect={(path) => { setCohortFolder(path); setShowCohortFolderBrowser(false); }}
-        mode="folder"
-        initialPath={cohortFolder || ''}
-        title="Select Cohort Folder"
-      />
     </>
   );
 };
 
 export default Sidebar;
-

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useLayoutEffect, ReactNode } from 'react';
 
 type Theme = 'dark' | 'light';
 
@@ -15,7 +15,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return savedTheme || 'dark';
   });
 
-  useEffect(() => {
+  // before the effects of the plots, which read the colours of the new theme
+  useLayoutEffect(() => {
     localStorage.setItem('theme', theme);
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);

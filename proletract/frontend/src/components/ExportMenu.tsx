@@ -1,4 +1,6 @@
 import React, { useState, useRef } from 'react';
+import Icon from './Icon';
+import { notify } from '../lib/notify';
 import './ExportMenu.css';
 import { exportElementAsPNG, exportElementAsSVG, generateFilename } from '../utils/exportUtils';
 
@@ -38,7 +40,7 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
       
       if (!element) {
         console.error('Export: Element not found', { elementRef: elementRef?.current, elementId });
-        alert('Element not found for export. Please ensure the component is fully loaded.');
+        notify.error('The plot is not loaded yet. Try again in a moment.');
         return;
       }
       
@@ -46,7 +48,7 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
       setIsOpen(false);
     } catch (error) {
       console.error('Error in handleExportPNG:', error);
-      alert('Failed to export PNG. Check console for details.');
+      notify.error('The PNG file could not be exported.');
     }
   };
 
@@ -62,7 +64,7 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
       
       if (!element) {
         console.error('Export: Element not found', { elementRef: elementRef?.current, elementId });
-        alert('Element not found for export. Please ensure the component is fully loaded.');
+        notify.error('The plot is not loaded yet. Try again in a moment.');
         return;
       }
       
@@ -70,7 +72,7 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
       setIsOpen(false);
     } catch (error) {
       console.error('Error in handleExportSVG:', error);
-      alert('Failed to export SVG. Check console for details.');
+      notify.error('The SVG file could not be exported.');
     }
   };
 
@@ -97,9 +99,9 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         title="Export options"
       >
-        <span className="export-icon">📥</span>
+        <span className="export-icon"><Icon name="download" /></span>
         <span className="export-label">Export</span>
-        <span className={`export-arrow ${isOpen ? 'open' : ''}`}>▼</span>
+        <span className={`export-arrow ${isOpen ? 'open' : ''}`}><Icon name="chevron-down" /></span>
       </button>
       
       {isOpen && (
@@ -110,14 +112,14 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
                 className="export-menu-item"
                 onClick={handleExportPNG}
               >
-                <span className="export-item-icon">🖼️</span>
+                <span className="export-item-icon"><Icon name="image" /></span>
                 <span>Export as PNG</span>
               </button>
               <button
                 className="export-menu-item"
                 onClick={handleExportSVG}
               >
-                <span className="export-item-icon">📐</span>
+                <span className="export-item-icon"><Icon name="image" /></span>
                 <span>Export as SVG</span>
               </button>
               {showDataExport && <div className="export-menu-divider" />}
@@ -135,11 +137,11 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
                       setIsOpen(false);
                     } catch (error) {
                       console.error('Error exporting CSV:', error);
-                      alert('Failed to export CSV. Check console for details.');
+                      notify.error('The CSV file could not be exported.');
                     }
                   }}
                 >
-                  <span className="export-item-icon">📊</span>
+                  <span className="export-item-icon"><Icon name="chart" /></span>
                   <span>Export as CSV</span>
                 </button>
               )}
@@ -152,11 +154,11 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
                       setIsOpen(false);
                     } catch (error) {
                       console.error('Error exporting JSON:', error);
-                      alert('Failed to export JSON. Check console for details.');
+                      notify.error('The JSON file could not be exported.');
                     }
                   }}
                 >
-                  <span className="export-item-icon">📄</span>
+                  <span className="export-item-icon"><Icon name="file" /></span>
                   <span>Export as JSON</span>
                 </button>
               )}
@@ -169,11 +171,11 @@ const ExportMenu: React.FC<ExportMenuProps> = ({
                       setIsOpen(false);
                     } catch (error) {
                       console.error('Error exporting FASTA:', error);
-                      alert('Failed to export FASTA. Check console for details.');
+                      notify.error('The FASTA file could not be exported.');
                     }
                   }}
                 >
-                  <span className="export-item-icon">🧬</span>
+                  <span className="export-item-icon"><Icon name="dna" /></span>
                   <span>Export as FASTA</span>
                 </button>
               )}

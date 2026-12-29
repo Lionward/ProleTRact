@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 import axios from 'axios';
 import { CATEGORY_COLOR, CATEGORY_LABEL, VERDICT_COLOR, VERDICT_LABEL } from '../lib/interpretation';
 import { exportToCSV, generateFilename } from '../utils/exportUtils';
@@ -50,13 +51,13 @@ const CohortOutlierScan: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) 
   }))), generateFilename('cohort_outliers', 'csv'));
 
   return (
-    <div className="population-section cls">
-      <div className="section-header-collapsible">
-        <h3>Outlier scan · all catalog loci</h3>
-        <span style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+    <section className="card cls">
+      <div className="lcv-card-head">
+        <h3 className="card-title">Unusual alleles at every catalog locus</h3>
+        <span className="lcv-controls">
           {rows && <label className="cls-muted"><input type="checkbox" checked={onlyFlagged} onChange={e => setOnlyFlagged(e.target.checked)} /> loci with outliers only</label>}
-          {rows && <button className="cls-link" onClick={exportRows}>⬇ CSV</button>}
-          <button className="overview-export" onClick={run} disabled={loading}>{loading ? 'Scanning…' : rows && !stale ? 'Re-scan' : 'Scan cohort'}</button>
+          {rows && <button className="lcv-link" onClick={exportRows}><Icon name="download" /> CSV</button>}
+          <button className="cohort-run" onClick={run} disabled={loading}>{loading ? 'Scanning…' : rows && !stale ? 'Re-scan' : 'Scan cohort'}</button>
         </span>
       </div>
       {!rows && !loading && !error && (
@@ -70,7 +71,7 @@ const CohortOutlierScan: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) 
             {rows.length} loci · {meta?.n_files} VCFs · {rows.filter(r => r.outliers.length).length} loci with outliers
             {stale ? ' · folder changed, re-scan' : ''}
           </div>
-          <div className="cls-table-wrap" style={{ maxHeight: 420, overflowY: 'auto' }}>
+          <div className="cls-table-wrap" style={{ maxHeight: 'calc(100vh - 290px)', minHeight: 240, overflowY: 'auto' }}>
             <table className="cls-table">
               <thead>
                 <tr><th>Gene</th><th>Inh.</th><th title="Samples with a call">n</th><th>Median</th><th>Max</th><th>Genotypes to review</th><th>Outlier alleles</th><th></th></tr>
@@ -97,7 +98,7 @@ const CohortOutlierScan: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) 
                       ))}
                       {r.outliers.length > 4 && <span className="cls-muted">+{r.outliers.length - 4}</span>}
                     </td>
-                    <td>{onOpenRegion && r.region && <button className="cls-link" onClick={() => onOpenRegion(r.region!)}>Open →</button>}</td>
+                    <td>{onOpenRegion && r.region && <button className="lcv-link" onClick={() => onOpenRegion(r.region!)}>Open →</button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -106,7 +107,7 @@ const CohortOutlierScan: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) 
           <div className="cls-foot">Outlier: an allele outside the normal range, in the longest 1% of gnomAD (within short-read range), or ≥3.5 robust SD above the cohort median.</div>
         </>
       )}
-    </div>
+    </section>
   );
 };
 

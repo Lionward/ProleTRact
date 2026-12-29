@@ -23,12 +23,12 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import pysam
 
 try:
-    from .vcf_utils import (fmt_get, hap_values, genotype, info_get, motif_list, per_hap, sample_sex, to_number,
-                            tr_interval, tt_version, filters, is_hemizygous_locus, methylation as meth_fields)
+    from .vcf_utils import (alts_per_haplotype, fmt_get, hap_values, genotype, info_get, model_changes, motif_list, per_hap,
+                            sample_seqs, sample_sex, to_number, tr_interval, tt_version, filters, is_hemizygous_locus, methylation as meth_fields)
     from . import methylation as methmod
 except ImportError:  # running main.py from the backend folder
-    from vcf_utils import (fmt_get, hap_values, genotype, info_get, motif_list, per_hap, sample_sex, to_number,  # type: ignore
-                           tr_interval, tt_version, filters, is_hemizygous_locus, methylation as meth_fields)
+    from vcf_utils import (alts_per_haplotype, fmt_get, hap_values, genotype, info_get, model_changes, motif_list, per_hap,  # type: ignore
+                           sample_seqs, sample_sex, to_number, tr_interval, tt_version, filters, is_hemizygous_locus, methylation as meth_fields)
     import methylation as methmod  # type: ignore
 
 LOW_SUPPORT = 8           # reads per allele below which a call is fragile
@@ -50,6 +50,26 @@ def _command(header) -> Optional[str]:
         if rec.key == "command" and rec.value:
             return str(rec.value).strip()
     return None
+
+
+def _models_of_run(command: Optional[str], version: Optional[str], header) -> Optional[Dict[str, Any]]:
+    """The models of TandemTwister >= v0.7.0 that can change an allele, None if neither was used.
+
+    Both are on by default for ONT and CLR. v0.7.0 does not say in the VCF where they changed something."""
+    m = re.match(r"v?(\d+)\.(\d+)", version or "")
+    if not m or (int(m.group(1)), int(m.group(2))) < (0, 7) or not re.search(r"tandemtwister\S*\s+germline\b", command or "", re.I):
+        return None
+    default = (_flag(command, "-rt", "--reads_type") or "CCS").upper() in ("ONT", "CLR")
+
+    def on(*names: str) -> bool:
+        value = _flag(command, *names)
+        return default if value is None else value.lower() in ("1", "true")
+
+    stutter, homopolymer = on("-stm", "--stutter_model"), on("-hpm", "--homopolymer_model")
+    if not stutter and not homopolymer:
+        return None
+    return {"stutter": stutter, "homopolymer": homopolymer, "stutter_loci": 0, "run_loci": 0,
+            "recorded": "STM" in header.info or "HPM_RUNS" in header.info, "top": []}
 
 
 def _flag(command: Optional[str], *names: str) -> Optional[str]:
@@ -116,11 +136,13 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         header = vcf.header
         command = _command(header)
         version = tt_version(header)
+        per_haplotype = alts_per_haplotype(header)
         sex = sample_sex(header)
         sample = header.samples[0] if header.samples else None
         has_dp = "DP" in header.formats
         has_meth = "MF" in header.formats
         has_hpm = "HPM" in header.info
+        models = _models_of_run(command, version, header)
 
         n = 0
         no_call = 0
@@ -152,6 +174,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         ns_loci = 0          # NOT_SPANNING > 0 (TandemTwister >= v0.4.1)
         ns_reads = 0
         ns_top: List[Dict[str, Any]] = []
+        model_top: List[Dict[str, Any]] = []
 
         for rec in vcf.fetch():
             n += 1
@@ -178,6 +201,14 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
                 ns_top.append({"region": f"{chrom}:{start0}-{end}", "chrom": chrom, "start": start0, "end": end,
                                "not_spanning": int(ns), "motif": motifs[0] if motifs else None})
 
+            if models and models["recorded"]:
+                change = model_changes(rec)
+                models["stutter_loci"] += change["stutter"] is not None
+                models["run_loci"] += change["runs"] is not None
+                if change["stutter"] or change["runs"]:
+                    model_top.append({"region": f"{chrom}:{start0}-{end}", "chrom": chrom, "start": start0, "end": end,
+                                      "motif": motifs[0] if motifs else None, **change})
+
             if not rec.samples:
                 no_call += 1
                 pc["no_call"] += 1
@@ -196,10 +227,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
 
             ref = rec.alleles[0] if rec.alleles else ""
             ref_bp = max(0, len(ref) - 1)
-            seqs = []
-            for a in called:
-                seq = rec.alleles[a] if a < len(rec.alleles or ()) else None
-                seqs.append(None if seq in (None, ".", "*") else seq)
+            seqs = [q for q in sample_seqs(rec, alleles, per_haplotype) if q is not None]
             lens = [max(0, len(q) - 1) if q is not None else None for q in seqs]
 
             # zygosity by allele length vs reference (allele indices are file-specific)
@@ -370,6 +398,12 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
                 a = None
             if a:
                 c["gene"] = a.get("gene")
+    if models:
+        def size(c):
+            merged = abs(c["stutter"]["lengths"][0] - c["stutter"]["lengths"][1]) if c["stutter"] else 0
+            return max([merged] + [abs(x["to"] - x["from"]) for allele in c["runs"] or [] for x in allele])
+        model_top.sort(key=size, reverse=True)
+        models["top"] = model_top[:TOP_N]
     not_spanning = {"loci": ns_loci, "reads": ns_reads, "top": ns_top[:TOP_N]} if ns_loci else None
     subcommand = None
     if command:
@@ -415,6 +449,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         "methylation": meth_summary,
         "homopolymer": homopolymer,
         "not_spanning": not_spanning,
+        "models": models,
     }
     if len(_cache) > 16:
         _cache.pop(next(iter(_cache)))

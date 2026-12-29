@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import Icon from './Icon';
 import './KeyboardShortcutsHelp.css';
-import { KeyboardShortcut } from '../hooks/useKeyboardShortcuts';
+import { KeyboardShortcut, MOD_KEY } from '../hooks/useKeyboardShortcuts';
 
 interface KeyboardShortcutsHelpProps {
   shortcuts: KeyboardShortcut[];
@@ -27,22 +28,18 @@ const KeyboardShortcutsHelp: React.FC<KeyboardShortcutsHelpProps> = ({
 
   if (!isOpen) return null;
 
-  const formatKey = (shortcut: KeyboardShortcut): string => {
-    const parts: string[] = [];
-    if (shortcut.ctrl || shortcut.meta) parts.push('Ctrl');
-    if (shortcut.shift) parts.push('Shift');
-    if (shortcut.alt) parts.push('Alt');
-    parts.push(shortcut.key.toUpperCase());
-    return parts.join(' + ');
+  const formatKey = (s: KeyboardShortcut): string => {
+    const key = ({ ArrowRight: '→', ArrowLeft: '←' } as Record<string, string>)[s.key] || s.key.toUpperCase();
+    return `${s.ctrl ? MOD_KEY : ''}${s.shift ? 'Shift+' : ''}${s.alt ? 'Alt+' : ''}${key}`;
   };
 
   return (
     <div className="keyboard-shortcuts-overlay" onClick={onClose}>
-      <div className="keyboard-shortcuts-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="keyboard-shortcuts-modal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onClick={(e) => e.stopPropagation()}>
         <div className="keyboard-shortcuts-header">
-          <h2>⌨️ Keyboard Shortcuts</h2>
+          <h2>Keyboard shortcuts</h2>
           <button className="keyboard-shortcuts-close" onClick={onClose}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <div className="keyboard-shortcuts-content">
@@ -69,7 +66,3 @@ const KeyboardShortcutsHelp: React.FC<KeyboardShortcutsHelpProps> = ({
 };
 
 export default KeyboardShortcutsHelp;
-
-
-
-

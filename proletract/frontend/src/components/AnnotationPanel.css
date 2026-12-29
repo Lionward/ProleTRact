@@ -6,43 +6,42 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--primary-color, #667eea);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border-radius: var(--radius);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  padding: 0.45rem 0.75rem;
+  font-size: var(--fs-sm);
 }
 
 .annotation-toggle-button:hover {
-  background: var(--primary-color-hover, #5568d3);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+  background: var(--surface-3);
+  color: var(--text-primary);
 }
 
 .annotation-icon {
-  font-size: 1rem;
+  font-size: var(--fs-lg);
 }
 
 .annotation-count {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--surface-3);
   padding: 0.125rem 0.5rem;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
 /* Dark mode (default) */
 .annotation-dialog {
   margin-top: 1rem;
-  background: rgba(31, 41, 55, 0.95);
-  border: 1px solid #374151;
-  border-radius: 8px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   padding: 1rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-pop);
 }
 
 .annotation-dialog-header {
@@ -51,20 +50,20 @@
   align-items: center;
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid var(--border);
 }
 
 .annotation-dialog-header h3 {
   margin: 0;
-  font-size: 1rem;
-  color: #f3f4f6;
+  font-size: var(--fs-lg);
+  color: var(--text-primary);
 }
 
 .annotation-close-button {
   background: transparent;
   border: none;
-  font-size: 1.25rem;
-  color: #9ca3af;
+  font-size: var(--fs-xl);
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0.25rem;
   line-height: 1;
@@ -80,22 +79,22 @@
 .annotation-tags-section label {
   display: block;
   font-weight: 600;
-  font-size: 0.875rem;
-  color: #e5e7eb;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
   margin-bottom: 0.5rem;
 }
 
 .annotation-comment-input {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #374151;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   font-family: inherit;
   resize: vertical;
   box-sizing: border-box;
-  background: rgba(17, 24, 39, 0.8);
-  color: #f3f4f6;
+  background: var(--surface-2);
+  color: var(--text-primary);
 }
 
 .annotation-tag-input-group {
@@ -107,20 +106,20 @@
 .annotation-tag-input {
   flex: 1;
   padding: 0.5rem;
-  border: 1px solid #374151;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  background: rgba(17, 24, 39, 0.8);
-  color: #f3f4f6;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
+  background: var(--surface-2);
+  color: var(--text-primary);
 }
 
 .annotation-tag-add-button {
   padding: 0.5rem 1rem;
-  background: var(--primary-color, #667eea);
-  color: white;
+  background: var(--primary-color);
+  color: #fff;
   border: none;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 
@@ -132,39 +131,39 @@
 
 .annotation-tag {
   padding: 0.375rem 0.75rem;
-  background: rgba(55, 65, 81, 0.6);
-  border: 1px solid #4b5563;
-  border-radius: 6px;
-  font-size: 0.75rem;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
   cursor: pointer;
-  transition: all 0.2s ease;
-  color: #e5e7eb;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  color: var(--text-primary);
 }
 
 .annotation-tag:hover {
-  background: rgba(75, 85, 99, 0.8);
+  background: var(--surface-3);
 }
 
 .annotation-tag.selected {
-  background: var(--primary-color, #667eea);
-  color: white;
-  border-color: var(--primary-color, #667eea);
+  background: var(--primary-color);
+  color: #fff;
+  border-color: var(--primary-color);
 }
 
 .annotation-save-button {
   padding: 0.75rem 1.5rem;
-  background: var(--primary-color, #667eea);
-  color: white;
+  background: var(--primary-color);
+  color: #fff;
   border: none;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  border-radius: var(--radius);
+  font-size: var(--fs-md);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .annotation-save-button:hover:not(:disabled) {
-  background: var(--primary-color-hover, #5568d3);
+  background: var(--primary-color-hover);
 }
 
 .annotation-save-button:disabled {
@@ -180,10 +179,10 @@
 }
 
 .annotation-item {
-  background: rgba(31, 41, 55, 0.8);
-  border: 1px solid #374151;
-  border-left: 3px solid;
-  border-radius: 6px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-left: 1px solid;
+  border-radius: var(--radius);
   padding: 0.75rem;
 }
 
@@ -203,29 +202,29 @@
 
 .annotation-item-time {
   flex: 1;
-  font-size: 0.75rem;
-  color: #9ca3af;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
 }
 
 .annotation-item-delete {
   background: transparent;
   border: none;
-  font-size: 1rem;
+  font-size: var(--fs-lg);
   cursor: pointer;
   padding: 0.25rem;
   opacity: 0.6;
   transition: opacity 0.2s ease;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .annotation-item-delete:hover {
   opacity: 1;
-  color: #f3f4f6;
+  color: var(--text-primary);
 }
 
 .annotation-item-comment {
-  font-size: 0.875rem;
-  color: #e5e7eb;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
   margin-bottom: 0.5rem;
   white-space: pre-wrap;
 }
@@ -238,78 +237,19 @@
 
 .annotation-item-tag {
   padding: 0.25rem 0.5rem;
-  background: var(--primary-color, #667eea);
-  color: white;
+  background: var(--primary-color);
+  color: #fff;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-sm);
 }
 
 /* Light mode */
-[data-theme="light"] .annotation-dialog {
-  background: #ffffff;
-  border-color: #e5e7eb;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
 
 [data-theme="light"] .annotation-dialog-header {
-  border-bottom-color: #e5e7eb;
-}
-
-[data-theme="light"] .annotation-dialog-header h3 {
-  color: #111827;
-}
-
-[data-theme="light"] .annotation-close-button {
-  color: #6b7280;
+  border-bottom-color: var(--border);
 }
 
 [data-theme="light"] .annotation-close-button:hover {
-  color: #111827;
+  color: var(--text-primary);
 }
-
-[data-theme="light"] .annotation-comment-section label,
-[data-theme="light"] .annotation-tags-section label {
-  color: #111827;
-}
-
-[data-theme="light"] .annotation-comment-input,
-[data-theme="light"] .annotation-tag-input {
-  background: #ffffff;
-  border-color: #e5e7eb;
-  color: #111827;
-}
-
-[data-theme="light"] .annotation-tag {
-  background: #f3f4f6;
-  border-color: #e5e7eb;
-  color: #374151;
-}
-
-[data-theme="light"] .annotation-tag:hover {
-  background: #e5e7eb;
-}
-
-[data-theme="light"] .annotation-item {
-  background: #f9fafb;
-  border-color: #e5e7eb;
-}
-
-[data-theme="light"] .annotation-item-time {
-  color: #6b7280;
-}
-
-[data-theme="light"] .annotation-item-delete {
-  color: #6b7280;
-}
-
-[data-theme="light"] .annotation-item-delete:hover {
-  color: #111827;
-}
-
-[data-theme="light"] .annotation-item-comment {
-  color: #111827;
-}
-
-
-
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import Icon from './Icon';
 import { CATEGORY_COLOR, CATEGORY_LABEL } from '../lib/interpretation';
 import './CohortLocusStats.css';
 
@@ -62,17 +63,17 @@ const TrioView: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) => {
   const loci = (fam?.loci || []).filter(l => showStable || l.status !== 'stable');
 
   return (
-    <div className="population-section cls">
-      <div className="section-header-collapsible">
-        <h3>Trios · transmission</h3>
-        <span style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+    <section className="card cls">
+      <div className="lcv-card-head">
+        <h3 className="card-title">Parent to child transmission</h3>
+        <span className="lcv-controls">
           {families && families.length > 0 && (
             <select className="overview-pop" value={idx} onChange={e => setIdx(+e.target.value)}>
               {families.map((f, i) => <option key={f.child} value={i}>{f.family ? `${f.family}: ` : ''}{f.child} ({f.father} × {f.mother})</option>)}
             </select>
           )}
           {families && <label className="cls-muted"><input type="checkbox" checked={showStable} onChange={e => setShowStable(e.target.checked)} /> show stable loci</label>}
-          <button className="overview-export" onClick={load} disabled={loading}>{loading ? 'Loading…' : families ? 'Reload' : 'Analyse trios'}</button>
+          <button className="cohort-run" onClick={load} disabled={loading}>{loading ? 'Loading…' : families ? 'Reload' : 'Analyse trios'}</button>
         </span>
       </div>
       {!families && !loading && !error && (
@@ -87,9 +88,9 @@ const TrioView: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) => {
             {Object.entries(fam.counts).map(([s, n]) => (
               <span key={s} className="category-chip" style={{ background: STATUS_COLOR[s] || '#64748B' }}>{STATUS_LABEL[s] || s}: {n}</span>
             ))}
-            {(!fam.parents_found.father || !fam.parents_found.mother) && <span className="cls-muted">⚠ a parent's VCF is missing from the folder</span>}
+            {(!fam.parents_found.father || !fam.parents_found.mother) && <span className="cls-muted"><Icon name="warning" /> a parent's VCF is missing from the folder</span>}
           </div>
-          <div className="cls-table-wrap" style={{ maxHeight: 460, overflowY: 'auto' }}>
+          <div className="cls-table-wrap" style={{ maxHeight: 'calc(100vh - 290px)', minHeight: 240, overflowY: 'auto' }}>
             <table className="cls-table">
               <thead>
                 <tr><th>Gene</th><th>Inh.</th><th>Father</th><th>Mother</th><th>Child</th><th>Transmission</th><th>Status</th><th></th></tr>
@@ -121,7 +122,7 @@ const TrioView: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) => {
                       ))}
                     </td>
                     <td><span className="category-chip" style={{ background: STATUS_COLOR[l.status] || '#64748B' }}>{STATUS_LABEL[l.status] || l.status}</span></td>
-                    <td>{onOpenRegion && l.region && <button className="cls-link" onClick={() => onOpenRegion(l.region!)}>Open →</button>}</td>
+                    <td>{onOpenRegion && l.region && <button className="lcv-link" onClick={() => onOpenRegion(l.region!)}>Open →</button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -133,7 +134,7 @@ const TrioView: React.FC<Props> = ({ folderPath, mode, onOpenRegion }) => {
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 };
 

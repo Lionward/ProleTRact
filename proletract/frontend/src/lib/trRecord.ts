@@ -1,3 +1,4 @@
+import { ModelChanges } from './modelChanges';
 /**
  * Record returned by GET /api/vcf/region/{region} (reads-based, usually diploid).
  * Mirrors parse_record() in proletract/backend/main.py.
@@ -40,6 +41,7 @@ export interface TRRecord {
   sample_sex?: 'male' | 'female' | null;
   hemizygous?: boolean; // male chrX/chrY outside the PARs
   hpm?: number | null; // TandemTwister >= v0.5.0 homopolymer model posterior (ranks calls, not calibrated)
+  model_changes?: ModelChanges; // TandemTwister >= v0.8.1: alleles changed by the stutter or the homopolymer model
   is_homopolymer?: boolean; // single 1 bp motif
   not_spanning?: number; // TandemTwister >= v0.4.1: reads that end inside the repeat (allele may be longer)
   somatic_run?: boolean; // VCF of `tandemtwister somatic`: only the inherited alleles

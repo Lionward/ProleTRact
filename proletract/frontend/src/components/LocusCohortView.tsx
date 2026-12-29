@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import Icon from './Icon';
 import { CATEGORY_COLOR, CATEGORY_LABEL, Ranges, fmtPercentile } from '../lib/interpretation';
 import { exportToCSV, generateFilename } from '../utils/exportUtils';
 import './LocusCohortView.css';
@@ -69,7 +70,7 @@ const CohortDistribution: React.FC<{
   split: Split; colorBy: 'category' | 'sex'; onSampleClick?: (s: string) => void;
 }> = ({ alleles, focal, focalName, unitLabel, ranges, split, colorBy, onSampleClick }) => {
   const [hover, setHover] = useState<{ a: CohortAllele; x: number; y: number } | null>(null);
-  const W = 900, L = split === 'none' ? 16 : 84, R = 18, TOP = 34, BOTTOM = 32, DOT = 6.5;
+  const W = 900, L = split === 'none' ? 8 : 74, R = 18, TOP = 36, BOTTOM = 34, DOT = 6.5;
 
   const layout = useMemo(() => {
     const vals = [...alleles.map(a => a.units), ...focal.filter(f => f.units != null).map(f => f.units as number)];
@@ -84,60 +85,70 @@ const CohortDistribution: React.FC<{
     // beeswarm per group: columns of DOT px, stacked outward from the row centre
     const placed: Array<{ a: CohortAllele; x: number; dy: number; g: number }> = [];
     const rowHalf: number[] = [];
-    const dense: Array<{ x: number; g: number; n: number }> = [];
+    // rows whose dots overlap: outlines would then hide the dots below them
+    const tight: boolean[] = [];
+    const dense: Array<{ x: number; g: number; n: number; top: number }> = [];
     groups.forEach((g, gi) => {
-      const cols = new Map<number, number>();
+      // sizes closer than a dot share a column, drawn at their mean; clinical categories never do,
+      // so that no dot crosses a threshold
+      const cols = new Map<string, { n: number; sum: number }>();
       const items = alleles.filter(a => keyOf(a) === g).sort((p, q) => p.units - q.units);
       let maxStack = 0;
-      const tmp: Array<{ a: CohortAllele; x: number; k: number }> = [];
+      const tmp: Array<{ a: CohortAllele; c: string; k: number }> = [];
       items.forEach(a => {
         const x = fx(a.units);
-        const c = Math.round(x / DOT);
-        const k = cols.get(c) || 0;
-        cols.set(c, k + 1);
-        maxStack = Math.max(maxStack, k + 1);
-        tmp.push({ a, x, k });
+        const c = `${Math.round(x / DOT)} ${a.category || ''}`;
+        const col = cols.get(c) || { n: 0, sum: 0 };
+        tmp.push({ a, c, k: col.n });
+        cols.set(c, { n: col.n + 1, sum: col.sum + x });
+        maxStack = Math.max(maxStack, col.n + 1);
       });
-      const half = Math.min(54, Math.max(12, (maxStack / 2) * DOT + 4));
-      const step = Math.min(DOT, (half * 2 - 8) / Math.max(1, maxStack));
-      const colX = new Map<number, number>();
-      tmp.forEach(t => { const c = Math.round(t.x / DOT); if (!colX.has(c)) colX.set(c, t.x); });
+      const half = Math.min(62, Math.max(14, (maxStack / 2) * DOT + (maxStack >= 12 ? 14 : 4)));
+      const step = Math.min(DOT, (half * 2 - (maxStack >= 12 ? 28 : 8)) / Math.max(1, maxStack));
+      const xOf = (c: string) => { const col = cols.get(c)!; return col.sum / col.n; };
       // label the densest columns, at least 34 px apart so neighbouring counts do not overlap
-      const cand = Array.from(cols.entries()).filter(([, n]) => n >= 12).sort((p, q) => q[1] - p[1]);
+      const cand = Array.from(cols.entries()).filter(([, col]) => col.n >= 12).sort((p, q) => q[1].n - p[1].n);
       const kept: number[] = [];
-      cand.forEach(([c, n]) => {
-        const x = colX.get(c) as number;
-        if (kept.every(k => Math.abs(k - x) >= 34)) { kept.push(x); dense.push({ x, g: gi, n }); }
+      cand.forEach(([c, { n }]) => {
+        const x = xOf(c);
+        if (kept.every(k => Math.abs(k - x) >= 34)) { kept.push(x); dense.push({ x, g: gi, n, top: Math.floor(n / 2) * step + DOT }); }
       });
-      tmp.forEach(t => placed.push({ a: t.a, x: t.x, dy: (t.k % 2 ? 1 : -1) * Math.ceil(t.k / 2) * step, g: gi }));
+      tmp.forEach(t => placed.push({ a: t.a, x: xOf(t.c), dy: (t.k % 2 ? 1 : -1) * Math.ceil(t.k / 2) * step, g: gi }));
       rowHalf.push(half);
+      tight.push(step < DOT * 0.75);
     });
     const rowY: number[] = [];
     let y = TOP;
     rowHalf.forEach(h => { rowY.push(y + h); y += 2 * h + 6; });
     const H = y + BOTTOM;
-    const ticks = log
-      ? [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter(t => fx(t) >= L - 1 && fx(t) <= W - R + 1)
-      : (() => { const step = Math.max(1, Math.ceil((hi - lo) / 8 / 5) * 5 || 1); const out = []; for (let t = Math.ceil(lo / step) * step; t <= hi * 1.05; t += step) out.push(t); return out; })();
-    return { fx, groups, placed, rowY, rowHalf, H, ticks, log, dense };
+    // round values, kept only where the labels have room
+    const candidates = log
+      ? [1, 10, 100, 1000, 10000].flatMap(p => [p, 2 * p, 5 * p, 3 * p, 7 * p, 1.5 * p]).filter(t => Number.isInteger(t))
+      : (() => { const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(k => (hi - lo) / k <= 10) || Math.ceil((hi - lo) / 8); const out: number[] = []; for (let t = Math.ceil(lo / step) * step; t <= hi * 1.05; t += step) out.push(t); return out; })();
+    const ticks: number[] = [];
+    candidates.forEach(t => { const x = fx(t); if (x >= L && x <= W - R && ticks.every(k => Math.abs(fx(k) - x) > 38)) ticks.push(t); });
+    return { fx, groups, placed, rowY, rowHalf, tight, H, ticks, log, dense };
   }, [alleles, focal, ranges, split, L]);
 
-  const { fx, groups, placed, rowY, rowHalf, H, ticks, log, dense } = layout;
+  const { fx, groups, placed, rowY, rowHalf, tight, H, ticks, log, dense } = layout;
   const bands: Array<{ from: number; to: number; cls: string; label: string }> = [];
   if (ranges) {
     const xmin = L, xmax = W - R;
     const clamp = (v: number) => Math.max(xmin, Math.min(xmax, v));
-    if (ranges.benign_max != null) bands.push({ from: xmin, to: clamp(fx(ranges.benign_max + 0.5)), cls: 'normal', label: 'normal' });
+    if (ranges.benign_max != null) bands.push({ from: xmin, to: clamp(fx(ranges.benign_max + 0.5)), cls: 'normal', label: 'Normal' });
     if (ranges.intermediate_min != null && ranges.intermediate_max != null)
-      bands.push({ from: clamp(fx(ranges.intermediate_min - 0.5)), to: clamp(fx(ranges.intermediate_max + 0.5)), cls: 'intermediate', label: 'intermediate' });
+      bands.push({ from: clamp(fx(ranges.intermediate_min - 0.5)), to: clamp(fx(ranges.intermediate_max + 0.5)), cls: 'intermediate', label: 'Intermediate' });
     if (ranges.pathogenic_min != null && (ranges.pathogenic_max == null || ranges.benign_min == null || ranges.pathogenic_max >= ranges.benign_min))
-      bands.push({ from: clamp(fx(ranges.pathogenic_min - 0.5)), to: xmax, cls: 'pathogenic', label: `pathogenic ≥${ranges.pathogenic_min}` });
+      bands.push({ from: clamp(fx(ranges.pathogenic_min - 0.5)), to: xmax, cls: 'pathogenic', label: `Pathogenic ≥${ranges.pathogenic_min}` });
   }
-  const color = (a: CohortAllele) => colorBy === 'sex' ? SEX_COLOR[(a.sex || '').toLowerCase()] || '#94A3B8' : catColor(a.category);
   const focalPts = focal.filter(f => f.units != null);
+  const color = (a: CohortAllele) => colorBy === 'sex' ? SEX_COLOR[(a.sex || '').toLowerCase()] || '#94A3B8' : catColor(a.category);
   // focal labels: spread when close
   const fl = focalPts.map(f => fx(f.units as number));
-  if (fl.length === 2 && Math.abs(fl[0] - fl[1]) < 110) { const m = (fl[0] + fl[1]) / 2, s = fl[0] <= fl[1] ? -1 : 1; fl[0] = m + s * 55; fl[1] = m - s * 55; }
+  if (fl.length === 2 && Math.abs(fl[0] - fl[1]) < 130) { const m = (fl[0] + fl[1]) / 2, s = fl[0] <= fl[1] ? -1 : 1; fl[0] = m + s * 65; fl[1] = m - s * 65; }
+  // keep the labels inside the plot, still apart
+  const over = Math.max(0, Math.max(...fl, 0) + 65 - W), under = Math.max(0, 65 - Math.min(...fl, W));
+  fl.forEach((x, i) => { fl[i] = x - over + (over ? 0 : under); });
 
   return (
     <div className="lcv-plot-wrap" onMouseLeave={() => setHover(null)}>
@@ -146,16 +157,17 @@ const CohortDistribution: React.FC<{
         {bands.map(b => b.to > b.from && (
           <g key={b.cls}>
             <rect x={b.from} y={TOP - 6} width={b.to - b.from} height={H - TOP - BOTTOM + 6} className={`lcv-band ${b.cls}`} />
-            <text x={b.cls === 'normal' ? b.from + 4 : b.from + 4} y={TOP - 10} className={`lcv-band-label ${b.cls}`}>{b.label}</text>
+            {b.to - b.from > 6 * b.label.length && !focalPts.length && <text x={b.from + 4} y={TOP - 11} className={`lcv-band-label ${b.cls}`}>{b.label}</text>}
           </g>
         ))}
         {ticks.map(t => (
           <g key={t}>
-            <line x1={fx(t)} x2={fx(t)} y1={TOP - 6} y2={H - BOTTOM} className="lcv-grid" />
-            <text x={fx(t)} y={H - BOTTOM + 14} textAnchor="middle" className="lcv-tick">{t}</text>
+            <line x1={fx(t)} x2={fx(t)} y1={TOP - 6} y2={H - BOTTOM} className="lcv-gridline" />
+            <text x={fx(t)} y={H - BOTTOM + 14} textAnchor="middle" className="lcv-tick">{t.toLocaleString('en-US')}</text>
           </g>
         ))}
-        <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" className="lcv-axis">{unitLabel}{log ? ' (log scale)' : ''}</text>
+        <line x1={L} x2={W - R} y1={H - BOTTOM} y2={H - BOTTOM} className="lcv-baseline" />
+        <text x={W - R} y={H - 4} textAnchor="end" className="lcv-axis">{unitLabel}{log ? ' (log scale)' : ''}</text>
         {groups.map((g, gi) => (
           <g key={g}>
             {split !== 'none' && <text x={L - 8} y={rowY[gi] + 4} textAnchor="end" className="lcv-row-label">{g}</text>}
@@ -163,12 +175,12 @@ const CohortDistribution: React.FC<{
           </g>
         ))}
         {placed.map((p, i) => (
-          <circle key={i} cx={p.x} cy={rowY[p.g] + p.dy} r={DOT / 2 - 0.3} fill={color(p.a)} className="lcv-dot"
+          <circle key={i} cx={p.x} cy={rowY[p.g] + p.dy} r={DOT / 2 - 0.3} fill={color(p.a)} className={`lcv-dot ${tight[p.g] ? 'tight' : ''}`}
             onMouseEnter={() => setHover({ a: p.a, x: p.x, y: rowY[p.g] + p.dy })}
             onClick={() => onSampleClick?.(p.a.sample)} style={{ cursor: onSampleClick ? 'pointer' : 'default' }} />
         ))}
         {dense.map((d, i) => (
-          <text key={`d${i}`} x={d.x + DOT} y={rowY[d.g] - rowHalf[d.g] + 10} className="lcv-dense-label">{d.n}×</text>
+          <text key={`d${i}`} x={d.x} y={rowY[d.g] - d.top - 2} textAnchor="middle" className="lcv-dense-label">{d.n}</text>
         ))}
         {focalPts.map((f, i) => {
           const x = fx(f.units as number);
@@ -186,7 +198,7 @@ const CohortDistribution: React.FC<{
           <strong>{hover.a.sample}</strong>{hover.a.hap ? ` · H${hover.a.hap}` : ''}
           {(hover.a.superpopulation || hover.a.sex) && <span> · {[hover.a.superpopulation, hover.a.sex].filter(Boolean).join(', ')}</span>}<br />
           {hover.a.units} {unitLabel}{hover.a.category ? ` · ${CATEGORY_LABEL[hover.a.category] || hover.a.category}` : ''}
-          {hover.a.n_interruptions ? <><br />{hover.a.n_interruptions} interruption(s){hover.a.interruption_seqs?.length ? ` (${hover.a.interruption_seqs.join(', ')})` : ''}</> : null}
+          {hover.a.n_interruptions ? <><br />{hover.a.n_interruptions} interruption{hover.a.n_interruptions === 1 ? '' : 's'}{hover.a.interruption_seqs?.length ? ` (${hover.a.interruption_seqs.join(', ')})` : ''}</> : null}
           {hover.a.mean_5mC != null && <><br />5mC {pct(hover.a.mean_5mC, 0)}</>}
           {onSampleClick && <><br /><em>click to select</em></>}
         </div>
@@ -222,7 +234,6 @@ const LocusCohortView: React.FC<Props> = ({
     ref.forEach(a => { const k = a.category || 'unknown'; c[k] = (c[k] || 0) + 1; });
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
   }, [ref]);
-  const cats = Array.from(new Set(alleles.map(a => a.category || 'unknown')));
   const carrierBlock = carriers ? carriers[group] || carriers.all : null;
 
   const exportAlleles = () => exportToCSV(alleles.map(a => ({
@@ -234,20 +245,44 @@ const LocusCohortView: React.FC<Props> = ({
 
   return (
     <div className="lcv">
-      {/* 1. where this sample stands */}
-      <section className="lcv-card lcv-standing">
+      <section className="card">
         <div className="lcv-card-head">
-          <h3>{focal.length ? `Where ${focalLabel} stands` : 'Cohort at this locus'}</h3>
+          <h3 className="card-title">{focal.length ? `Where ${focalLabel} stands` : 'Allele sizes in the cohort'}</h3>
           <div className="lcv-controls">
-            {groups.length > 1 && (
-              <label className="lcv-select">compare with
+            {groups.length > 1 && focal.length > 0 && (
+              <label className="lcv-select">Compare with
                 <select value={group} onChange={e => setGroup(e.target.value)}>
                   <option value="all">all {nSamples ?? ''} samples</option>
                   {groups.map(g => <option key={g} value={g}>{g} only</option>)}
                 </select>
               </label>
             )}
-            <button type="button" className="lcv-link" onClick={exportAlleles}>⬇ alleles CSV</button>
+            {groups.length > 1 && focal.length === 0 && (
+              <label className="lcv-select">Count
+                <select value={group} onChange={e => setGroup(e.target.value)} title="Which samples the counts and carrier rates cover">
+                  <option value="all">all {nSamples ?? ''} samples</option>
+                  {groups.map(g => <option key={g} value={g}>{g} only</option>)}
+                </select>
+              </label>
+            )}
+            {(groups.length > 1 || hasSex) && (
+              <span className="lcv-control">Rows
+                <span className="seg" role="group" aria-label="Split rows by">
+                  <button type="button" className={split === 'none' ? 'on' : ''} onClick={() => setSplit('none')}>All</button>
+                  {groups.length > 1 && <button type="button" className={split === 'superpopulation' ? 'on' : ''} onClick={() => setSplit('superpopulation')}>Ancestry</button>}
+                  {hasSex && <button type="button" className={split === 'sex' ? 'on' : ''} onClick={() => setSplit('sex')}>Sex</button>}
+                </span>
+              </span>
+            )}
+            {hasSex && (
+              <span className="lcv-control">Colour
+                <span className="seg" role="group" aria-label="Colour by">
+                  <button type="button" className={colorBy === 'category' ? 'on' : ''} onClick={() => setColorBy('category')}>Category</button>
+                  <button type="button" className={colorBy === 'sex' ? 'on' : ''} onClick={() => setColorBy('sex')}>Sex</button>
+                </span>
+              </span>
+            )}
+            <button type="button" className="lcv-link" onClick={exportAlleles} title="Every allele with sample, size, category and structure"><Icon name="download" /> CSV</button>
           </div>
         </div>
         {focal.length > 0 && (
@@ -258,7 +293,7 @@ const LocusCohortView: React.FC<Props> = ({
               const longest = maxU != null && f.units > maxU;
               return (
                 <div key={f.label} className="lcv-standing-row">
-                  <span className="lcv-allele-tag" style={{ borderColor: catColor(f.category) }}>{f.label}</span>
+                  <span className="lcv-allele-tag"><i style={{ background: catColor(f.category) }} />{f.label}</span>
                   <span className="lcv-big">{f.units}</span><span className="lcv-unit">{unitLabel}</span>
                   <span className="lcv-pct" title="Mid-rank percentile among the cohort alleles">
                     {s.pct == null ? '—' : longest ? 'longer than every cohort allele' : `${fmtPercentile(100 * s.pct)} of the cohort`}
@@ -271,51 +306,25 @@ const LocusCohortView: React.FC<Props> = ({
             })}
           </div>
         )}
-        <div className="lcv-composition">
-          <span className="lcv-muted">{ref.length} alleles{group !== 'all' ? ` (${group})` : ''}:</span>
-          {catCounts.map(([c, n]) => (
-            <span key={c} className="lcv-cat"><i style={{ background: catColor(c) }} />{CATEGORY_LABEL[c] || c} {n} ({pct(n / Math.max(1, ref.length), 0)})</span>
-          ))}
-        </div>
-      </section>
-
-      {/* 2. distribution */}
-      <section className="lcv-card">
-        <div className="lcv-card-head">
-          <h3>Allele sizes in the cohort</h3>
-          <div className="lcv-controls">
-            {(groups.length > 1 || hasSex) && (
-              <span className="lcv-seg" role="group" aria-label="Split rows by">split
-                <button type="button" className={split === 'none' ? 'on' : ''} onClick={() => setSplit('none')}>none</button>
-                {groups.length > 1 && <button type="button" className={split === 'superpopulation' ? 'on' : ''} onClick={() => setSplit('superpopulation')}>ancestry</button>}
-                {hasSex && <button type="button" className={split === 'sex' ? 'on' : ''} onClick={() => setSplit('sex')}>sex</button>}
-              </span>
-            )}
-            {hasSex && (
-              <span className="lcv-seg" role="group" aria-label="Colour by">colour
-                <button type="button" className={colorBy === 'category' ? 'on' : ''} onClick={() => setColorBy('category')}>category</button>
-                <button type="button" className={colorBy === 'sex' ? 'on' : ''} onClick={() => setColorBy('sex')}>sex</button>
-              </span>
-            )}
-          </div>
-        </div>
         <CohortDistribution alleles={alleles} focal={focal} focalName={focalName} unitLabel={unitLabel} ranges={ranges}
           split={split} colorBy={colorBy} onSampleClick={onSampleClick} />
         <div className="lcv-legend">
-          {colorBy === 'category'
-            ? cats.map(c => <span key={c}><i style={{ background: catColor(c) }} />{CATEGORY_LABEL[c] || c}</span>)
+          {colorBy === 'category' || !hasSex
+            ? catCounts.map(([c, n]) => (
+              <span key={c}><i style={{ background: catColor(c) }} />{CATEGORY_LABEL[c] || c} <strong>{n}</strong> ({pct(n / Math.max(1, ref.length), 0)})</span>
+            ))
             : Object.entries(SEX_COLOR).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k}</span>)}
           {focal.length > 0 && <span><i className="lcv-focal-key" />{focalLabel}</span>}
-          <span className="lcv-muted">one dot per allele; hover for details</span>
+          <span className="lcv-muted">{ref.length} alleles{group !== 'all' ? ` (${group})` : ''}, one dot each{onSampleClick ? '; click a dot to focus on its sample' : ''}</span>
         </div>
       </section>
 
-      {/* 3. carriers, unusual alleles, interruptions */}
+      {/* carriers, unusual alleles, interruptions */}
       {(carrierBlock || (outliers && outliers.length) || interruptions) && (
-        <div className="lcv-grid">
+        <div className="lcv-columns">
           {carrierBlock && (
-            <section className="lcv-card">
-              <h3>Carriers <span className="lcv-muted">({carrierBlock.n_samples} samples{group !== 'all' ? `, ${group}` : ''}; Wilson 95% CI)</span></h3>
+            <section className="card">
+              <h3 className="card-title">Carriers <span className="lcv-muted">({carrierBlock.n_samples} samples{group !== 'all' ? `, ${group}` : ''}; Wilson 95% CI)</span></h3>
               <table className="lcv-table">
                 <tbody>
                   {CARRIER_ROWS.filter(([k]) => carrierBlock.rows[k] && (k === 'pathogenic_genotype' || carrierBlock.rows[k].carriers.k > 0)).map(([k, label]) => {
@@ -339,17 +348,17 @@ const LocusCohortView: React.FC<Props> = ({
             </section>
           )}
           {outliers && (
-            <section className="lcv-card">
-              <h3>Unusual alleles in the cohort <span className="lcv-muted" title={outlierRule}>({outliers.length})</span></h3>
+            <section className="card">
+              <h3 className="card-title">Unusual alleles <span className="lcv-muted" title={outlierRule}>({outliers.length})</span></h3>
               {outliers.length === 0 ? <p className="lcv-muted lcv-small">None: every allele is in the normal range and not unusually long.</p> : (
                 <table className="lcv-table">
                   <thead><tr><th>Sample</th><th className="num">Size</th><th>Why</th></tr></thead>
                   <tbody>
                     {outliers.slice(0, 8).map((o, i) => (
                       <tr key={i} onClick={() => onSampleClick?.(o.sample)} className={onSampleClick ? 'clickable' : ''}>
-                        <td>{o.sample}{o.hap ? <span className="lcv-muted"> H{o.hap}</span> : null}{o.superpopulation ? <span className="lcv-muted"> · {o.superpopulation}</span> : null}</td>
+                        <td>{onSampleClick ? <button type="button" className="lcv-link">{o.sample}</button> : o.sample}{o.hap ? <span className="lcv-muted"> H{o.hap}</span> : null}{o.superpopulation ? <span className="lcv-muted"> · {o.superpopulation}</span> : null}</td>
                         <td className="num"><i className="lcv-sw" style={{ background: catColor(o.category) }} />{o.units}</td>
-                        <td className="lcv-small">{o.reasons.map(r => OUTLIER_REASON[r] || r).join(', ')}{o.robust_z != null && o.reasons.includes('cohort') ? ` (z ${o.robust_z})` : ''}</td>
+                        <td>{o.reasons.map(r => OUTLIER_REASON[r] || r).join(', ')}{o.robust_z != null && o.reasons.includes('cohort') ? ` (z ${o.robust_z.toFixed(1)})` : ''}</td>
                       </tr>
                     ))}
                   </tbody>

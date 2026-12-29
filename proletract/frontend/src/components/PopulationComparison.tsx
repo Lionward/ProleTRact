@@ -9,9 +9,10 @@ import {
 } from '../lib/interpretation';
 
 import { API_BASE } from '../lib/api';
-import CombinedStackHeatmap from './shared/CombinedStackHeatmap';
+import { repeatLength } from '../lib/trackLayout';
+import CohortTracks from './CohortTracks';
 import PopulationCoverageNote from './PopulationCoverageNote';
-import { COLOR_PALETTE, PlotRecord as Record, combinedPlotCache, computeDiploidGenotype, parseMotifRange } from '../lib/plotData';
+import { PlotRecord as Record, computeDiploidGenotype, parseMotifRange } from '../lib/plotData';
 
 
 // Cache for processed data by region
@@ -68,6 +69,9 @@ interface PopulationComparisonProps {
   vcfPath?: string;
   onRegionSelect?: (region: string) => void;
 }
+
+/** "Allel1" -> "This sample H1", "NA12878_h1" -> "NA12878 H1". */
+const rowLabel = (name: string) => name.replace(/^Allel([12])$/, 'This sample A$1').replace(/_h([12])$/, ' H$1');
 
 const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, region, publicVcfFolder, interpretation, vcfPath, onRegionSelect }) => {
   const [populationRecords, setPopulationRecords] = useState<{ [key: string]: PopulationRecord }>({});
@@ -245,7 +249,8 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
     return any ? any.interpretation : null;
   }, [interpretation, populationRecords]);
   const pathogenicMin = locusInterp?.ranges?.pathogenic_min ?? undefined;
-  const diseaseMotifLen = (locusInterp?.alleles.find(a => a.disease_motif)?.disease_motif || locusInterp?.pathogenic_motifs?.[0] || '').length || undefined;
+  // TandemTwister >= 0.4.0 puts POS on the base before the repeat
+  const hasAnchor = (record as any).tr_start !== undefined && (record as any).tr_start === record.pos + 1;
   // the sample being viewed may itself be in the population folder: leave it out of its own comparison
   const selfName = useMemo(() => (vcfPath || '').split('/').pop()?.replace(/\.vcf(\.gz)?$/i, '').replace(/_h[12]$/, '') || '', [vcfPath]);
   const isSelf = useCallback((sample: string) => !!selfName && sample.replace(/_h[12]$/, '') === selfName, [selfName]);
@@ -267,6 +272,8 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
     return () => controller.abort();
   }, [publicVcfFolder, region, isCatalogLocus, selfName]);
 
+  const lengthOf = useMemo(() => new Map(memoizedSequences.map((sq, i) =>
+    [sq.name, repeatLength(sq.sequence, memoizedMotifIdsList[i] || [], hasAnchor)] as const)), [memoizedSequences, memoizedMotifIdsList, hasAnchor]);
   // every cohort allele: disease-motif units at catalog loci, otherwise allele length in bp
   const cohortAlleles: CohortAllele[] = useMemo(() => {
     if (locusStats?.alleles?.length) return locusStats.alleles.filter(a => !isSelf(a.sample));
@@ -275,9 +282,9 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
       .filter(sq => sq.name !== 'Ref' && !sq.name.startsWith('Allel') && !isSelf(sq.name))
       .map(sq => {
         const hm = /_h([12])$/.exec(sq.name);
-        return { sample: hm ? sq.name.slice(0, -3) : sq.name, hap: hm ? +hm[1] : null, units: Math.max(0, sq.sequence.length - 1) };
+        return { sample: hm ? sq.name.slice(0, -3) : sq.name, hap: hm ? +hm[1] : null, units: lengthOf.get(sq.name) ?? 0 };
       });
-  }, [locusStats, isCatalogLocus, locusStatsState, memoizedSequences, isSelf]);
+  }, [locusStats, isCatalogLocus, locusStatsState, memoizedSequences, lengthOf, isSelf]);
   const selfInCohort = useMemo(() => !!locusStats?.excluded_sample
     || memoizedSequences.some(sq => isSelf(sq.name)), [locusStats, memoizedSequences, isSelf]);
   const useUnits = !!locusStats?.alleles?.length;
@@ -288,8 +295,8 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
       return interpretation.alleles.map((a, i, arr) => ({ label: arr.length === 1 ? 'allele' : `A${i + 1}`, units: a.units, category: a.category }));
     }
     return memoizedSequences.filter(sq => sq.name.startsWith('Allel'))
-      .map((sq, i, arr) => ({ label: arr.length === 1 ? 'allele' : `A${i + 1}`, units: Math.max(0, sq.sequence.length - 1) }));
-  }, [useUnits, interpretation, memoizedSequences]);
+      .map((sq, i, arr) => ({ label: arr.length === 1 ? 'allele' : `A${i + 1}`, units: lengthOf.get(sq.name) ?? 0 }));
+  }, [useUnits, interpretation, memoizedSequences, lengthOf]);
   const folderName = (publicVcfFolder || '').split('/').filter(Boolean).slice(-2).join('/');
 
   // ---- allele structure rows ----
@@ -297,7 +304,7 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
   const [structLimit, setStructLimit] = useState(60);
   const structData = useMemo(() => {
     const lenOf = new Map(memoizedSequences.map(sq => [sq.name, sq.sequence.length]));
-    const top = memoizedSortedSamples.filter(sm => sm === 'Ref' || sm.startsWith('Allel'));
+    const top = [...memoizedSortedSamples.filter(sm => sm === 'Ref'), ...memoizedSortedSamples.filter(sm => sm.startsWith('Allel')).sort()];
     let pop = memoizedSortedSamples.filter(sm => sm !== 'Ref' && !sm.startsWith('Allel') && !isSelf(sm));
     if (searchQuery) pop = pop.filter(sm => sm.toLowerCase().includes(searchQuery.toLowerCase()));
     pop.sort((a, b) => (lenOf.get(b) || 0) - (lenOf.get(a) || 0));
@@ -489,22 +496,7 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
                 resolve();
               });
             })
-          ]).then(() => {
-            // After both are done, pre-compute plot data if we have sequences
-            const cached = processedDataCache.get(cacheKey!);
-            if (cached && cached.sequencesData.sortedSamples.length > 0) {
-              // Pre-compute plot data in background (non-blocking)
-              scheduleWork(() => {
-                precomputePlotData(
-                  record,
-                  cached.sequencesData.sequences,
-                  cached.sequencesData.spanList,
-                  cached.sequencesData.motifIdsList,
-                  cached.sequencesData.sortedSamples
-                );
-              });
-            }
-          });
+          ]);
         }
       } catch (err: any) {
         if (axios.isCancel(err) || controller.signal.aborted) return;
@@ -553,7 +545,7 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
   }
 
   return (
-    <div className="population-comparison pop-v2" ref={populationComparisonRef}>
+    <div className="pop-v2" ref={populationComparisonRef}>
       <div className="pop-v2-head">
         <div>
           <h2>Population</h2>
@@ -588,37 +580,36 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
         />
       )}
 
-      {/* Allele structure: the motif composition of each allele */}
-      <section className="lcv-card pop-v2-structure">
-        <div className="lcv-card-head">
-          <h3>Allele structures <span className="lcv-muted">(motif composition per allele)</span></h3>
-          <div className="lcv-controls">
-            <span className="lcv-seg" role="group" aria-label="Rows">rows
-              <button type="button" className={structMode === 'focus' ? 'on' : ''} onClick={() => setStructMode('focus')}
-                title="This sample, the cohort alleles closest in size to it, and the longest ones">closest &amp; longest</button>
-              <button type="button" className={structMode === 'all' ? 'on' : ''} onClick={() => setStructMode('all')}>all, longest first</button>
-            </span>
-            <input type="search" className="pop-v2-search" placeholder="Find sample…" value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)} aria-label="Find sample" />
-          </div>
-        </div>
-        <CombinedStackHeatmap
-          record={record}
+        <CohortTracks
           sequences={structData.sequences}
           spanList={structData.spanList}
           motifIdsList={structData.motifIdsList}
-          sortedSamples={structData.samples}
-          pathogenicThreshold={pathogenicMin}
-          diseaseMotifLength={diseaseMotifLen}
+          motifs={record.motifs}
+          hasAnchor={hasAnchor}
           alleleInterp={alleleInterp}
-          flagStyle="chip"
+          pathogenicMin={pathogenicMin}
+          diseaseMotif={diseaseMotif}
+          resetKey={region}
+          figureName={region}
+          isHighlighted={name => name.startsWith('Allel')}
+          labelOf={rowLabel}
+          controls={
+            <div className="lcv-controls">
+              <span className="seg" role="group" aria-label="Rows">
+                <button type="button" className={structMode === 'focus' ? 'on' : ''} onClick={() => setStructMode('focus')}
+                  title="This sample, the cohort alleles closest in size to it, and the longest ones">Closest &amp; longest</button>
+                <button type="button" className={structMode === 'all' ? 'on' : ''} onClick={() => setStructMode('all')} title="Every allele, longest first">All</button>
+              </span>
+              <input type="search" className="pop-v2-search" placeholder="Find sample" value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)} aria-label="Find sample" />
+            </div>
+          }
+          footer={(structMode === 'all' || !!searchQuery) && structData.total > structData.shown && (
+            <button type="button" className="lcv-link pop-v2-more" onClick={() => setStructLimit(l => l + 60)}>
+              Show {Math.min(60, structData.total - structData.shown)} more ({structData.shown} of {structData.total})
+            </button>
+          )}
         />
-        {structMode === 'all' && structData.total > structData.shown && (
-          <button type="button" className="lcv-link pop-v2-more" onClick={() => setStructLimit(l => l + 60)}>
-            Show {Math.min(60, structData.total - structData.shown)} more ({structData.shown} of {structData.total})
-          </button>
-        )}
-      </section>
     </div>
   );
 };
@@ -798,207 +789,6 @@ function createSequencesData(
   
   return { sequences, spanList, motifIdsList, sortedSamples };
 }
-
-// Pre-compute plot data asynchronously to avoid blocking render
-function precomputePlotData(
-  record: Record,
-  sequences: Array<{ name: string; sequence: string }>,
-  spanList: string[],
-  motifIdsList: string[][],
-  sortedSamples: string[]
-) {
-  // Create cache key
-  const seqKey = sequences.map(s => s.name).join(',');
-  const spanKey = spanList.join('|');
-  const motifKey = motifIdsList.map(m => m.join('_')).join('|');
-  const plotCacheKey = `${record.id}:${seqKey}:${spanKey}:${motifKey}`;
-  
-  // Check if already cached
-  if (combinedPlotCache.has(plotCacheKey)) {
-    return; // Already computed
-  }
-  
-  // Process motif data for stack plot - optimized with chunked processing
-  const stackData: Array<{
-    sample: string;
-    start: number;
-    end: number;
-    motif: string;
-    motifIndex: number;
-    length: number;
-  }> = [];
-  
-  const CHUNK_SIZE = 20; // Process 20 sequences at a time
-  
-  // Process sequences in chunks
-  for (let chunkStart = 0; chunkStart < sequences.length; chunkStart += CHUNK_SIZE) {
-    const chunkEnd = Math.min(chunkStart + CHUNK_SIZE, sequences.length);
-    
-    for (let seqIdx = chunkStart; seqIdx < chunkEnd; seqIdx++) {
-      const seq = sequences[seqIdx];
-      const span = spanList[seqIdx] || '';
-      const motifIds = motifIdsList[seqIdx] || [];
-      const ranges = parseMotifRange(span);
-      
-      let previousEnd = 0;
-      for (let rangeIdx = 0; rangeIdx < ranges.length; rangeIdx++) {
-        const [start, end] = ranges[rangeIdx];
-        
-        if (start > previousEnd) {
-          stackData.push({
-            sample: seq.name,
-            start: previousEnd,
-            end: start,
-            motif: 'Interruption',
-            motifIndex: -1,
-            length: start - previousEnd
-          });
-        }
-        
-        const motifId = parseInt(motifIds[rangeIdx] || '0');
-        const motifName = record.motifs[motifId] || 'Unknown';
-        stackData.push({
-          sample: seq.name,
-          start: start,
-          end: end + 1,
-          motif: motifName,
-          motifIndex: motifId,
-          length: end + 1 - start
-        });
-        
-        previousEnd = end + 1;
-      }
-      
-      if (previousEnd < seq.sequence.length) {
-        stackData.push({
-          sample: seq.name,
-          start: previousEnd,
-          end: seq.sequence.length,
-          motif: 'Interruption',
-          motifIndex: -1,
-          length: seq.sequence.length - previousEnd
-        });
-      }
-    }
-  }
-  
-  // Process heatmap data - optimized with pre-allocated arrays
-  const heatData: Array<{ sample: string; motif: string; count: number }> = [];
-  const heatDataMap = new Map<string, number>();
-  
-  for (let seqIdx = 0; seqIdx < sequences.length; seqIdx++) {
-    const seq = sequences[seqIdx];
-    const motifIds = motifIdsList[seqIdx] || [];
-    const motifCounts: { [motif: string]: number } = {};
-    
-    for (let i = 0; i < motifIds.length; i++) {
-      const motifId = motifIds[i];
-      if (motifId && motifId !== '.' && motifId !== '') {
-        const motifIdx = parseInt(motifId);
-        if (!isNaN(motifIdx) && motifIdx >= 0 && motifIdx < record.motifs.length) {
-          const motifName = record.motifs[motifIdx];
-          motifCounts[motifName] = (motifCounts[motifName] || 0) + 1;
-        }
-      }
-    }
-    
-    for (const [motif, count] of Object.entries(motifCounts)) {
-      heatData.push({ sample: seq.name, motif, count });
-    }
-  }
-
-  // Get unique motifs and sort - optimized
-  const motifTotalsMap = new Map<string, number>();
-  for (const d of heatData) {
-    motifTotalsMap.set(d.motif, (motifTotalsMap.get(d.motif) || 0) + d.count);
-  }
-  
-  const motifTotals = Array.from(motifTotalsMap.entries())
-    .map(([motif, total]) => ({ motif, total }))
-    .sort((a, b) => b.total - a.total);
-  const sortedMots = motifTotals.map(m => m.motif);
-  
-  // Color mapping - optimized: use Set directly and single pass
-  const uniqueStackMotifsSet = new Set<string>();
-  for (const d of stackData) {
-    if (d.motif !== 'Interruption') {
-      uniqueStackMotifsSet.add(d.motif);
-    }
-  }
-  const uniqueStackMotifs = Array.from(uniqueStackMotifsSet);
-  const colorMap: { [key: string]: string } = {};
-  for (let idx = 0; idx < uniqueStackMotifs.length; idx++) {
-    const motif = uniqueStackMotifs[idx];
-    const motifIdx = record.motifs.indexOf(motif);
-    if (motifIdx >= 0) {
-      colorMap[motif] = COLOR_PALETTE[motifIdx % COLOR_PALETTE.length];
-    } else {
-      colorMap[motif] = COLOR_PALETTE[idx % COLOR_PALETTE.length];
-    }
-  }
-  colorMap['Interruption'] = '#ef4444';
-  
-  // Optimize: calculate max in single pass
-  let maxLen = 1;
-  let maxCnt = 1;
-  for (const d of stackData) {
-    if (d.end > maxLen) maxLen = d.end;
-  }
-  for (const d of heatData) {
-    if (d.count > maxCnt) maxCnt = d.count;
-  }
-  
-  // Pre-compute sample data for faster rendering
-  const sampleDataMap: { [sample: string]: Array<{
-    start: number;
-    end: number;
-    motif: string;
-    motifIndex: number;
-    length: number;
-  }> } = {};
-  
-  // Initialize all samples with empty arrays
-  for (const sample of sortedSamples) {
-    sampleDataMap[sample] = [];
-  }
-  
-  // Build map in one pass
-  for (const item of stackData) {
-    if (sampleDataMap[item.sample]) {
-      sampleDataMap[item.sample].push(item);
-    }
-  }
-  
-  // Sort each sample's data once
-  for (const sample of sortedSamples) {
-    sampleDataMap[sample].sort((a, b) => a.start - b.start);
-  }
-  
-  const result = {
-    motifData: stackData,
-    heatmapData: heatData,
-    motifColorMap: colorMap,
-    maxLength: maxLen,
-    maxCount: maxCnt,
-    sortedMotifs: sortedMots,
-    sampleDataMap: sampleDataMap
-  };
-  
-  // Cache the result
-  combinedPlotCache.set(plotCacheKey, result);
-  
-  // Limit cache size to prevent memory issues (keep last 50 entries)
-  if (combinedPlotCache.size > 50) {
-    const firstKey = combinedPlotCache.keys().next().value;
-    if (firstKey) {
-      combinedPlotCache.delete(firstKey);
-    }
-  }
-}
-
-// Genotype Comparison Matrix Component
-
-// Combined Stack Plot and Heatmap Component (for perfect alignment)
 
 export default memo(PopulationComparison);
 

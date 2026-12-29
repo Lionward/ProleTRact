@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Icon from './Icon';
 import axios from 'axios';
 import ReferenceBackground, { BackgroundMarker } from './ReferenceBackground';
 import {
@@ -240,7 +241,7 @@ const CohortLocusStats: React.FC<Props> = ({ folderPath, region, mode, markers, 
 
           <div className="cls-subtitle">
             Carriers <span className="cls-muted">(Wilson 95% CI)</span>
-            <button className="cls-link" onClick={exportCarriers}>⬇ CSV</button>
+            <button className="cls-link" onClick={exportCarriers}><Icon name="download" /> CSV</button>
           </div>
           <div className="cls-table-wrap">
             <table className="cls-table">

@@ -54,6 +54,7 @@ const ThresholdGauge: React.FC<ThresholdGaugeProps> = ({ ranges, subBands = [], 
     rowOf.set(m, row);
     lastPos[row] = pos;
   });
+  const edgeShift = (m: GaugeMarker) => { const p = ((m.units as number) / hi) * 100; return p < 8 ? '50%' : p > 92 ? '-50%' : '0'; };
   const twoRows = Array.from(rowOf.values()).some(r => r === 1);
 
   const bands: Band[] = [];
@@ -79,7 +80,7 @@ const ThresholdGauge: React.FC<ThresholdGaugeProps> = ({ ranges, subBands = [], 
           {grouped.map((m, i) => m.units == null ? null : (
             <div key={i} className="gauge-marker" style={{ left: x(m.units + 0.5), bottom: 0 }}
               title={`${m.label}: ${m.units} ${motif || 'units'}${m.category ? ` (${CATEGORY_LABEL[m.category] || m.category})` : ''}`}>
-              <span className="gauge-marker-label" style={{ borderColor: CATEGORY_COLOR[m.category || ''] || '#94A3B8' }}>
+              <span className="gauge-marker-label" style={{ transform: `translateX(${edgeShift(m)})`, borderColor: CATEGORY_COLOR[m.category || ''] || '#94A3B8' }}>
                 {m.label} · {m.units}
               </span>
               <span className="gauge-marker-pin" style={{ background: CATEGORY_COLOR[m.category || ''] || '#94A3B8', ...(twoRows && rowOf.get(m) !== 1 ? { height: 30 } : {}) }} />

@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,9 +13,9 @@
 }
 
 .keyboard-shortcuts-modal {
-  background: var(--card-bg, #ffffff);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
   max-width: 500px;
   width: 100%;
   max-height: 80vh;
@@ -29,21 +29,21 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .keyboard-shortcuts-header h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--fs-2xl);
   font-weight: 600;
-  color: var(--text-primary, #111827);
+  color: var(--text-primary);
 }
 
 .keyboard-shortcuts-close {
   background: transparent;
   border: none;
-  font-size: 1.5rem;
-  color: var(--text-secondary, #6b7280);
+  font-size: var(--fs-2xl);
+  color: var(--text-secondary);
   cursor: pointer;
   padding: 0.25rem;
   line-height: 1;
@@ -56,7 +56,7 @@
 
 .keyboard-shortcuts-empty {
   text-align: center;
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
   padding: 2rem;
 }
 
@@ -71,56 +71,53 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem;
-  background: var(--bg-secondary, #f9fafb);
-  border-radius: 6px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
 }
 
 .keyboard-shortcut-keys {
-  font-family: monospace;
-  font-size: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--primary-color, #667eea);
-  background: rgba(102, 126, 234, 0.1);
+  color: var(--primary-color);
+  background: var(--accent-soft);
   padding: 0.25rem 0.5rem;
   border-radius: 4px;
 }
 
 .keyboard-shortcut-description {
-  font-size: 0.875rem;
-  color: var(--text-primary, #111827);
+  font-size: var(--fs-md);
+  color: var(--text-primary);
 }
 
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
   .keyboard-shortcuts-modal {
-    background: var(--card-bg-dark, #1f2937);
+    background: var(--card-bg-dark);
   }
 
   .keyboard-shortcuts-header {
-    border-bottom-color: var(--border-color-dark, #374151);
+    border-bottom-color: var(--border-color-dark);
   }
 
   .keyboard-shortcuts-header h2 {
-    color: var(--text-primary-dark, #f9fafb);
+    color: var(--text-primary-dark);
   }
 
   .keyboard-shortcuts-close {
-    color: var(--text-secondary-dark, #9ca3af);
+    color: var(--text-secondary-dark);
   }
 
   .keyboard-shortcuts-empty {
-    color: var(--text-secondary-dark, #9ca3af);
+    color: var(--text-secondary-dark);
   }
 
   .keyboard-shortcut-item {
-    background: var(--bg-secondary-dark, #111827);
+    background: var(--bg-secondary-dark);
   }
 
   .keyboard-shortcut-description {
-    color: var(--text-primary-dark, #f9fafb);
+    color: var(--text-primary-dark);
   }
 }
-
-
-
 

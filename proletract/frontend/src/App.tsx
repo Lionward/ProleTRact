@@ -3,15 +3,17 @@ import axios from 'axios';
 import './App.css';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
-import SessionManager from './components/SessionManager';
 import FilterPanel from './components/FilterPanel';
 import LocusNavigator from './components/LocusNavigator';
-import { useSession } from './contexts/SessionContext';
 import { VCFData, FilterResponse } from './types';
 
 // API base URL - works both locally and through SSH forwarding
 // When accessing via SSH forwarding, use localhost since ports are forwarded
 import { API_BASE } from './lib/api';
+import { askConfirm, askText, clearErrors, errorText, notify } from './lib/notify';
+import { DataMode, RecentData, rememberData } from './lib/recentData';
+import { sessionData, useSessions } from './lib/sessions';
+import { compareRegions, overlapping } from './lib/regions';
 
 type AppMode = 'individual' | 'cohort-read' | 'cohort-assembly';
 
@@ -34,14 +36,12 @@ interface ModeCache {
     cohortFolder: string;
     publicVcfFolder: string;
     selectedRegion: string;
-    cohortRegionInput: string;
     cohortAvailableRegions: string[];
   };
   'cohort-assembly': {
     cohortFolder: string;
     publicVcfFolder: string;
     selectedRegion: string;
-    cohortRegionInput: string;
     cohortAvailableRegions: string[];
   };
 }
@@ -64,19 +64,19 @@ const App: React.FC = () => {
   const [selectedRegion, setSelectedRegion] = useState<string>('');
   const [publicVcfFolder, setPublicVcfFolder] = useState<string>('');
   const [cohortFolder, setCohortFolder] = useState<string>('');
-  // Cohort mode region search state
-  const [cohortRegionInput, setCohortRegionInput] = useState<string>('');
+  // Loci of the loaded cohort, in genome order
   const [cohortAvailableRegions, setCohortAvailableRegions] = useState<string[]>([]);
   const [loadingCohortRegions, setLoadingCohortRegions] = useState(false);
-  const [cohortLoadProgress, setCohortLoadProgress] = useState<{ current: number; total: number } | null>(null);
-  const [showSessionManager, setShowSessionManager] = useState(false);
+  const [cohortFiles, setCohortFiles] = useState<Record<string, number>>({}); // folder -> number of VCF files
+  const cohortFetch = useRef<string | null>(null); // folder whose loci are being read
+  const [browseRequest, setBrowseRequest] = useState(0);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [filterClearKey, setFilterClearKey] = useState(0);
 
-  const { currentSession, updateCurrentSession } = useSession();
+  const { sessions, save: saveSession, remove: removeSession } = useSessions();
   const isRestoringFromSession = useRef(false);
 
-  // Get current app state for session save (used when no currentSession exists)
+  // Current state, for a session and for a page reload
   const getSessionData = useCallback(() => ({
     vcfPath: vcfPath || '',
     selectedRegion: selectedRegion || '',
@@ -86,7 +86,7 @@ const App: React.FC = () => {
     mode: mode as 'individual' | 'cohort-read' | 'cohort-assembly',
   }), [vcfPath, selectedRegion, selectedGenotypes, publicVcfFolder, cohortFolder, mode]);
 
-  // Restore app state when user loads a session from Session Manager
+  // Restore a saved session, or the state before a page reload
   const handleSessionLoadRequested = useCallback((session: { vcfPath?: string; selectedRegion?: string; selectedGenotypes?: string[]; publicVcfFolder?: string; cohortFolder?: string; mode?: string }) => {
     if (isRestoringFromSession.current) return;
     isRestoringFromSession.current = true;
@@ -97,15 +97,12 @@ const App: React.FC = () => {
     setSelectedGenotypes(session.selectedGenotypes || []);
     setPublicVcfFolder(session.publicVcfFolder || '');
     setCohortFolder(session.cohortFolder || '');
-    setCohortRegionInput(session.selectedRegion || '');
     const folder = session.publicVcfFolder || session.cohortFolder || '';
     if (session.vcfPath && targetMode === 'individual') {
-      loadVCF(session.vcfPath, session.selectedRegion || undefined);
+      // a file that was moved or deleted must not count as the open one
+      loadVCF(session.vcfPath, session.selectedRegion || undefined).then(ok => { if (!ok) setVcfPath(''); });
     } else if (folder && (targetMode === 'cohort-read' || targetMode === 'cohort-assembly')) {
-      loadCohortFolder(folder);
-    }
-    if (session.selectedRegion && folder && (targetMode === 'cohort-read' || targetMode === 'cohort-assembly')) {
-      fetchCohortRegions(folder);
+      loadCohortFolder(folder, true, targetMode as DataMode).then(ok => { if (!ok) { setCohortFolder(''); setPublicVcfFolder(''); } });
     }
     isRestoringFromSession.current = false;
   }, []);
@@ -117,7 +114,6 @@ const App: React.FC = () => {
     try { localStorage.setItem(LAST_STATE_KEY, JSON.stringify(getSessionData())); } catch { /* storage full or blocked */ }
   }, [getSessionData, vcfPath, cohortFolder, publicVcfFolder]);
   useEffect(() => {
-    if (currentSession) return;
     try {
       const last = JSON.parse(localStorage.getItem(LAST_STATE_KEY) || 'null');
       if (last && (last.vcfPath || last.cohortFolder || last.publicVcfFolder)) handleSessionLoadRequested(last);
@@ -125,11 +121,14 @@ const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync app state to session context when user makes changes (for save to capture current state)
-  useEffect(() => {
-    if (isRestoringFromSession.current || !currentSession) return;
-    updateCurrentSession(getSessionData());
-  }, [mode, selectedRegion, vcfPath, selectedGenotypes, publicVcfFolder, cohortFolder, currentSession?.id]);
+  const saveCurrentSession = async () => {
+    const state = getSessionData();
+    const name = await askText({ title: 'Save as a session', label: 'Name', value: sessionData(state).replace(/\.vcf(\.gz)?$/, ''), confirm: 'Save session' });
+    if (!name) return;
+    if (sessions.some(s => s.name === name)
+      && !await askConfirm({ title: 'Replace the saved session?', message: `“${name}” exists already.`, confirm: 'Replace session' })) return;
+    if (saveSession(name, state)) notify.success(`Session “${name}” saved.`);
+  };
 
   // Cache for mode-specific state
   const modeCache = useRef<ModeCache>({
@@ -148,23 +147,19 @@ const App: React.FC = () => {
       cohortFolder: '',
       publicVcfFolder: '',
       selectedRegion: '',
-      cohortRegionInput: '',
       cohortAvailableRegions: []
     },
     'cohort-assembly': {
       cohortFolder: '',
       publicVcfFolder: '',
       selectedRegion: '',
-      cohortRegionInput: '',
       cohortAvailableRegions: []
     }
   });
 
-  const loadVCF = async (overridePath?: string, restoreRegion?: string) => {
-    const pathToUse = (typeof overridePath === 'string' ? overridePath : null) ?? vcfPath;
-    if (!pathToUse) {
-      return;
-    }
+  /** Load a VCF; it becomes the active one only when that worked. */
+  const loadVCF = async (pathToUse: string, restoreRegion?: string): Promise<boolean> => {
+    if (!pathToUse) return false;
     
     setLoading(true);
     try {
@@ -172,6 +167,8 @@ const App: React.FC = () => {
         vcf_path: pathToUse
       });
       
+      if (!restoreRegion) setSelectedRegion('');
+      setVcfPath(pathToUse);
       setVcfData({
         path: pathToUse,
         totalRegions: response.data.total_regions ?? null,
@@ -194,15 +191,20 @@ const App: React.FC = () => {
             params: { vcf_path: pathToUse, region: restoreRegion, page_size: 50 },
           });
           if (pageRes.data?.success) startPage = pageRes.data.page ?? 0;
+          if (pageRes.data?.region) restoreRegion = pageRes.data.region; // as the VCF names it
         } catch {
           // region not in this VCF; fall back to the first page
         }
       }
       await filterRegions(response.data.available_genotypes ?? [], startPage, restoreRegion, false, pathToUse);
       if (restoreRegion) setSelectedRegion(restoreRegion);
+      clearErrors();
+      rememberData(pathToUse, 'individual');
+      return true;
     } catch (error: any) {
       console.error('Error loading VCF:', error);
-      alert(`Error: ${error.response?.data?.detail || error.message}`);
+      notify.error(errorText(error));
+      return false;
     } finally {
       setLoading(false);
     }
@@ -246,16 +248,10 @@ const App: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Error filtering regions:', error);
-      alert(`Error: ${error.response?.data?.detail || error.message}`);
+      notify.error(errorText(error));
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleGenotypeChange = (genotypes: string[]) => {
-    setSelectedGenotypes(genotypes);
-    setActiveCriteria(null);
-    filterRegions(genotypes, 0);
   };
 
   // Advanced filter function
@@ -370,19 +366,12 @@ const App: React.FC = () => {
           setSelectedRegion(recs[0].region);
         }
       } else {
-        // No regions match the filter - clear selection and show message
+        // the locus bar says that nothing matches
         setSelectedRegion('');
-        if (response.data.total_matching === 0) {
-          // Show informative message about why no results
-          const message = criteria.pathogenicOnly 
-            ? 'No pathogenic regions found. All regions have copy numbers below the pathogenic threshold.'
-            : 'No regions match the selected filter criteria.';
-          alert(message);
-        }
       }
     } catch (error: any) {
       console.error('Error applying advanced filter:', error);
-      alert(`Error: ${error.response?.data?.detail || error.message}`);
+      notify.error(errorText(error));
     } finally {
       setLoading(false);
     }
@@ -413,7 +402,7 @@ const App: React.FC = () => {
     
     // Validate range
     if (regionIndex < 0 || regionIndex >= regions.total_matching) {
-      alert(`Region number must be between 1 and ${regions.total_matching.toLocaleString()}`);
+      notify.info(`Enter a number from 1 to ${regions.total_matching.toLocaleString('en-US')}.`);
       return;
     }
     
@@ -445,7 +434,7 @@ const App: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Error finding region by index:', error);
-      alert(`Error: ${error.response?.data?.detail || error.message}`);
+      notify.error(errorText(error));
     }
   };
 
@@ -489,57 +478,31 @@ const App: React.FC = () => {
     }
   };
 
-  // Find and navigate to the page containing a specific region
-  const findRegionPage = async (region: string) => {
-    if (!vcfPath || !regions) return;
-    
-    // First check if the region is in the current page
-    const currentRegionIndex = regions.records.findIndex(r => r.region === region);
-    if (currentRegionIndex !== -1) {
-      // Region is already on the current page, no need to change
+  // Open a locus by its region. Catalog and typed coordinates rarely equal the
+  // region of the record in the VCF, so the server finds the locus that overlaps.
+  const handleRegionSelect = async (region: string) => {
+    if (isCohortMode || !vcfPath || !regions || regions.records.some(r => r.region === region)) {
+      setSelectedRegion(region);
       return;
     }
-    
-    // With advanced criteria the region-page endpoint would page through the
-    // genotype-only list; keep the current page and just show the region.
-    if (activeCriteria) return;
-
-    // Region is not on current page, find which page it's on
+    // with advanced criteria the page is unknown: only the locus itself is looked up
+    const genotypeFilter = activeCriteria || selectedGenotypes.length === availableGenotypes.length
+      ? null : selectedGenotypes.join(',');
     try {
-      const genotypeFilter = selectedGenotypes.length === availableGenotypes.length 
-        ? null 
-        : selectedGenotypes.join(',');
-      
-      const response = await axios.get(`${API_BASE}/api/vcf/region-page`, {
-        params: {
-          vcf_path: vcfPath,
-          region: region,
-          genotype_filter: genotypeFilter,
-          page_size: 50
-        }
+      const { data } = await axios.get(`${API_BASE}/api/vcf/region-page`, {
+        params: { vcf_path: vcfPath, region, genotype_filter: genotypeFilter, page_size: 50 },
       });
-      
-      if (response.data.success) {
-        const targetPage = response.data.page;
-        // Navigate to that page, preserving the selected region
-        await filterRegions(selectedGenotypes, targetPage, region);
-      }
+      if (data.success && !activeCriteria) await filterRegions(selectedGenotypes, data.page, data.region);
+      setSelectedRegion(data.region);
     } catch (error: any) {
-      console.error('Error finding region page:', error);
-      // Silently fail - region might not be in filtered results
+      notify.error(errorText(error));
     }
   };
 
-  // Handle region selection - find its page and navigate to it
-  const handleRegionSelect = async (region: string) => {
-    setSelectedRegion(region);
-    // Update cohort region input if in cohort mode
-    if (isCohortMode) {
-      setCohortRegionInput(region);
-    }
-    if (mode === 'individual' && vcfPath && regions) {
-      await findRegionPage(region);
-    }
+  const openRecent = (item: RecentData) => {
+    if (item.mode !== mode) handleModeChange(item.mode);
+    if (item.mode === 'individual') loadVCF(item.path);
+    else loadCohortFolder(item.path, true, item.mode);
   };
 
   const loadPublicVCF = async (folder: string): Promise<boolean> => {
@@ -551,104 +514,62 @@ const App: React.FC = () => {
         setPublicVcfFolder(folder);  // activates population comparison for this folder
         return true;
       }
-      alert('No VCF files found in that folder');
+      notify.error('There are no VCF files in that folder.');
       return false;
     } catch (error: any) {
       console.error('Error loading population VCF files:', error);
-      alert(`Error: ${error.response?.data?.detail || error.message}`);
+      notify.error(errorText(error));
       return false;
     } finally {
       setLoading(false);
     }
   };
 
-  const loadCohortFolder = async (overrideFolder?: string) => {
-    const folderToUse = typeof overrideFolder === 'string' ? overrideFolder : cohortFolder;
-    if (!folderToUse) return;
-    
-    // Skip redundant load when same folder is already loaded (prevents error on second press)
-    const norm = (p: string) => (p || '').replace(/\\/g, '/').replace(/\/+$/, '');
-    if (publicVcfFolder && norm(publicVcfFolder) === norm(folderToUse)) {
-      alert('Cohort folder already loaded. Enter a different path to load another cohort.');
-      return;
-    }
-    
+  const loadCohortFolder = async (folder: string, quiet = false, kind: DataMode = mode): Promise<boolean> => {
+    if (!folder) return false;
     setLoading(true);
-    setCohortLoadProgress({ current: 0, total: 1 }); // Show initial progress
     try {
-      const response = await axios.post(`${API_BASE}/api/population/load`, {
-        folder_path: folderToUse
-      });
-      
-      if (response.data.success) {
-        // Store the cohort folder for use in cohort mode
-        setPublicVcfFolder(folderToUse);
-        setCohortFolder(folderToUse);
-        // Update progress to show completion
-        setCohortLoadProgress({ current: response.data.file_count, total: response.data.file_count });
-        alert(`Loaded ${response.data.file_count} cohort VCF files`);
-        // Fetch available regions for the loaded cohort
-        fetchCohortRegions(folderToUse);
-        // Clear progress after a short delay
-        setTimeout(() => setCohortLoadProgress(null), 3000);
-      }
+      const response = await axios.post(`${API_BASE}/api/population/load`, { folder_path: folder });
+      if (!response.data.success) return false;
+      clearErrors();
+      setCohortAvailableRegions([]);
+      setPublicVcfFolder(folder);
+      setCohortFolder(folder);
+      if (kind !== 'individual') rememberData(folder, kind);
+      setCohortFiles(prev => ({ ...prev, [folder]: response.data.file_count }));
+      if (!quiet) notify.success(`Loaded ${response.data.file_count.toLocaleString('en-US')} VCF files.`);
+      fetchCohortRegions(folder);
+      return true;
     } catch (error: any) {
       console.error('Error loading cohort VCF files:', error);
-      alert(`Error: ${error.response?.data?.detail || error.message}`);
-      setCohortLoadProgress(null);
+      notify.error(errorText(error));
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
-  // Fetch available regions for cohort mode
-  const fetchCohortRegions = async (folderPath: string) => {
-    if (!folderPath) {
-      setCohortAvailableRegions([]);
-      return;
-    }
-
+  // Loci of the cohort. Slow for large folders, so a request already running is not repeated.
+  const fetchCohortRegions = async (folder: string) => {
+    if (!folder || cohortFetch.current === folder) return;
+    cohortFetch.current = folder;
     setLoadingCohortRegions(true);
     try {
-      const response = await axios.get(`${API_BASE}/api/population/regions`, {
-        params: { folder_path: folderPath }
-      });
-      const regions = response.data.regions || [];
-      setCohortAvailableRegions(regions);
-      
-      // Auto-select the first region if none is selected. Functional updates: this runs
-      // asynchronously (e.g. while restoring the last state) and must not read a stale selection.
-      if (regions.length > 0) {
-        const firstRegion = regions[0];
-        setSelectedRegion(prev => prev || firstRegion);
-        setCohortRegionInput(prev => prev || firstRegion);
+      const response = await axios.get(`${API_BASE}/api/population/regions`, { params: { folder_path: folder } });
+      if (cohortFetch.current !== folder) return; // another folder or mode was opened meanwhile
+      const loci: string[] = [...(response.data.regions || [])].sort(compareRegions);
+      setCohortAvailableRegions(loci);
+      // Keep the locus if this cohort has it, else start with the first one
+      if (loci.length > 0) {
+        setSelectedRegion(prev => (prev && (loci.includes(prev) || overlapping(loci, prev)) ? prev : loci[0]));
       }
-    } catch (err: any) {
-      console.error('Failed to fetch regions for autocomplete:', err);
-      setCohortAvailableRegions([]);
+    } catch (error: any) {
+      if (cohortFetch.current === folder) notify.error(errorText(error));
     } finally {
-      setLoadingCohortRegions(false);
-    }
-  };
-
-  // Handle cohort region submit
-  const handleCohortRegionSubmit = (selectedRegionFromAutocomplete?: string) => {
-    const cohortFolderPath = publicVcfFolder || cohortFolder;
-    if (!cohortFolderPath) {
-      alert('Please load a cohort folder first');
-      return;
-    }
-    
-    const regionToUse = selectedRegionFromAutocomplete || cohortRegionInput.trim();
-    
-    // Validate region format: chr:start-end
-    const regionPattern = /^([\w]+):(\d+)-(\d+)$/;
-    const match = regionToUse.match(regionPattern);
-    if (match) {
-      setSelectedRegion(regionToUse);
-      setCohortRegionInput(regionToUse);
-    } else {
-      alert('Please enter a valid region format: chr:start-end (e.g., chr1:1000-2000)');
+      if (cohortFetch.current === folder) {
+        cohortFetch.current = null;
+        setLoadingCohortRegions(false);
+      }
     }
   };
 
@@ -679,11 +600,10 @@ const App: React.FC = () => {
         cohortFolder,
         publicVcfFolder,
         selectedRegion,
-        cohortRegionInput,
         cohortAvailableRegions
       };
     }
-  }, [mode, cohortFolder, publicVcfFolder, selectedRegion, cohortRegionInput, cohortAvailableRegions, isCohortMode]);
+  }, [mode, cohortFolder, publicVcfFolder, selectedRegion, cohortAvailableRegions, isCohortMode]);
 
   // Fetch regions when cohort folder changes (only if not already cached)
   useEffect(() => {
@@ -693,7 +613,6 @@ const App: React.FC = () => {
         fetchCohortRegions(cohortFolderPath);
       } else if (!cohortFolderPath) {
         setCohortAvailableRegions([]);
-        setCohortRegionInput('');
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -718,7 +637,6 @@ const App: React.FC = () => {
         cohortFolder,
         publicVcfFolder,
         selectedRegion,
-        cohortRegionInput,
         cohortAvailableRegions
       };
     }
@@ -742,7 +660,6 @@ const App: React.FC = () => {
       setCohortFolder(cached.cohortFolder);
       setPublicVcfFolder(cached.publicVcfFolder);
       setSelectedRegion(cached.selectedRegion);
-      setCohortRegionInput(cached.cohortRegionInput);
       setCohortAvailableRegions(cached.cohortAvailableRegions);
       
       // If cohort folder is loaded, fetch regions if not already cached
@@ -759,6 +676,9 @@ const App: React.FC = () => {
       // Save current mode state before switching
       saveCurrentModeState();
       
+      cohortFetch.current = null;
+      setLoadingCohortRegions(false);
+
       // Switch mode
       setMode(newMode);
       
@@ -769,36 +689,22 @@ const App: React.FC = () => {
 
   return (
     <div className="app-container">
-      {showSessionManager && (
-        <SessionManager
-          onClose={() => setShowSessionManager(false)}
-          onSessionLoadRequested={handleSessionLoadRequested}
-          getSessionData={getSessionData}
-        />
-      )}
       <Sidebar
         mode={mode}
         onModeChange={handleModeChange}
         vcfPath={vcfPath}
-        setVcfPath={setVcfPath}
-        onLoadVCF={loadVCF}
+        totalLoci={vcfData?.path === vcfPath ? vcfData.totalRegions : null}
+        onLoadVCF={path => loadVCF(path)}
         publicVcfFolder={publicVcfFolder}
-        setPublicVcfFolder={setPublicVcfFolder}
         onLoadPublicVCF={loadPublicVCF}
-        cohortFolder={cohortFolder}
-        setCohortFolder={setCohortFolder}
-        onLoadCohortFolder={loadCohortFolder}
-        availableGenotypes={availableGenotypes}
-        selectedGenotypes={selectedGenotypes}
-        onGenotypeChange={handleGenotypeChange}
+        onClearPublicVCF={() => setPublicVcfFolder('')}
+        cohortFolder={publicVcfFolder && cohortFolder}
+        cohortFiles={cohortFiles[cohortFolder]}
+        cohortLoci={cohortAvailableRegions.length}
+        loadingCohortLoci={loadingCohortRegions}
+        onLoadCohortFolder={folder => loadCohortFolder(folder)}
         loading={loading}
-        cohortRegionInput={cohortRegionInput}
-        setCohortRegionInput={setCohortRegionInput}
-        onCohortRegionSubmit={handleCohortRegionSubmit}
-        cohortAvailableRegions={cohortAvailableRegions}
-        loadingCohortRegions={loadingCohortRegions}
-        cohortLoadProgress={cohortLoadProgress}
-        onOpenSessionManager={() => setShowSessionManager(true)}
+        browseRequest={browseRequest}
       />
       <div className="app-wrapper">
         <MainContent
@@ -809,9 +715,16 @@ const App: React.FC = () => {
           publicVcfFolder={publicVcfFolder}
           cohortFolder={cohortFolder}
           regions={mode === 'individual' ? regions : undefined}
+          cohortRegions={cohortAvailableRegions}
+          loadingCohortRegions={loadingCohortRegions}
+          onOpenRecent={openRecent}
+          onOpenData={target => { handleModeChange(target); setBrowseRequest(n => n + 1); }}
+          onOpenFilters={mode === 'individual' && vcfPath ? () => setShowFilterPanel(true) : undefined}
           onRegionSelect={handleRegionSelect}
-          onOpenSessionManager={() => setShowSessionManager(true)}
-          getSessionData={getSessionData}
+          sessions={sessions}
+          onSaveSession={(mode === 'individual' ? vcfPath : publicVcfFolder || cohortFolder) ? saveCurrentSession : undefined}
+          onOpenSession={handleSessionLoadRequested}
+          onRemoveSession={removeSession}
           onNextRegion={mode === 'individual' ? handleNextRegion : undefined}
           onPrevRegion={mode === 'individual' ? () => { handlePreviousRegion(); } : undefined}
           regionToolbar={mode === 'individual' && vcfPath ? (

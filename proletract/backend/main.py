@@ -4,7 +4,7 @@ FastAPI backend for ProleTRact React application
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Tuple
 import pysam
 from pathlib import Path
 import uvicorn
@@ -12,7 +12,9 @@ import json
 import os
 import statistics
 import re
-from concurrent.futures import ProcessPoolExecutor, as_completed
+import time
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 import multiprocessing
 from collections import Counter as Counter_
 
@@ -40,19 +42,51 @@ except ImportError:  # running as a plain script (python main.py)
     import somatic as somaticmod
 
 try:
-    from .vcf_utils import (fetch_record, genotype, gt_string, allele_seq, per_hap,
+    from .vcf_utils import (fetch_record, genotype, gt_string, sample_seqs, alts_per_haplotype, per_hap,
                             split_ids, motif_list, to_number, sample_cn_max, parse_region,
                             hap_values, tr_interval, methylation, filters, header_info, fmt_get, info_get,
-                            is_hemizygous_locus, tt_version)
+                            is_hemizygous_locus, tt_version, model_changes)
 except ImportError:  # running as a plain script (python main.py)
-    from vcf_utils import (fetch_record, genotype, gt_string, allele_seq, per_hap,
+    from vcf_utils import (fetch_record, genotype, gt_string, sample_seqs, alts_per_haplotype, per_hap,
                            split_ids, motif_list, to_number, sample_cn_max, parse_region,
                            hap_values, tr_interval, methylation, filters, header_info, fmt_get, info_get,
-                           is_hemizygous_locus, tt_version)
+                           is_hemizygous_locus, tt_version, model_changes)
 
 # how many workers to use for processing cohorts
 # using all CPU cores since parsing VCF records is CPU intensive
 COHORT_WORKERS = multiprocessing.cpu_count()
+
+# seconds of reading files one after the other before starting worker processes
+SERIAL_SECONDS = 1.0
+
+
+def map_files(func, args: List[Any]) -> List[Any]:
+    """
+    ``[func(a) for a in args]`` for the files of a cohort, in order; None where
+    it failed. Starting worker processes takes longer than reading one locus
+    from some hundred files, so they are used only when the work is large.
+    """
+    out, start = [], time.monotonic()
+
+    def result(get, a):
+        try:
+            return get()
+        except BrokenProcessPool:
+            raise
+        except Exception as e:
+            print(f"Error processing {a}: {e}")
+            return None
+
+    while len(out) < len(args) and time.monotonic() - start < SERIAL_SECONDS:
+        a = args[len(out)]
+        out.append(result(lambda: func(a), a))
+    rest = args[len(out):]
+    if rest:
+        with ProcessPoolExecutor(max_workers=max(1, min(COHORT_WORKERS, len(rest)))) as executor:
+            futures = [executor.submit(func, a) for a in rest]
+            out.extend(result(future.result, a) for a, future in zip(rest, futures))
+    return out
+
 
 # header sample names that do not identify a sample (fall back to file name)
 GENERIC_SAMPLE_NAMES = {"SAMPLE", "SAMPLE1", "UNKNOWN", "NA", "DEFAULT"}
@@ -118,6 +152,8 @@ def _common_fields(vcf, rec, ploidy: int) -> Dict[str, Any]:
         'hemizygous': is_hemizygous_locus(chrom, tr_start0 + 1, info['sample_sex']),
         # TandemTwister >= v0.5.0: homopolymer model posterior (ranks calls, not calibrated)
         'hpm': to_number(info_get(rec, 'HPM')),
+        # TandemTwister >= v0.8.1: alleles changed by the stutter model or the homopolymer model
+        'model_changes': model_changes(rec),
         'is_homopolymer': [len(m) for m in motif_list(rec)] == [1],
         # TandemTwister >= v0.4.1: reads cut off inside the repeat (allele may be longer)
         'not_spanning': int(to_number(info_get(rec, 'NOT_SPANNING')) or 0),
@@ -146,12 +182,9 @@ def parse_record_assembly(vcf_file: str, region: str) -> Optional[Dict[str, Any]
             if spans == ".":
                 spans = ""
 
-            # Haplotype sequence: the allele the GT points to. A haplotype that
-            # equals REF (GT 0, or ALT '.') is still a real observation and must
-            # not be dropped by the population views, so fall back to REF.
-            hap_seq = allele_seq(rec, gt_idx)
-            if hap_seq is None and not missing:
-                hap_seq = rec.ref
+            # A haplotype that equals REF is still a real observation and must
+            # not be dropped by the population views: it comes back as REF.
+            hap_seq = sample_seqs(rec, alleles, alts_per_haplotype(vcf.header))[0]
 
             return {
                 'chr': rec.chrom,
@@ -213,13 +246,9 @@ def parse_record(vcf_file: str, region: str) -> Optional[Dict[str, Any]]:
             spans_h1 = "" if missing_h1 else _clean_span(sp[0])
             spans_h2 = "" if (ploidy == 1 or missing_h2) else _clean_span(sp[1])
 
-            seq1 = allele_seq(rec, gt_h1)
-            seq2 = allele_seq(rec, gt_h2) if ploidy == 2 else None
-            # ALT '.' with a non-missing GT means "same as reference"
-            if seq1 is None and not missing_h1:
-                seq1 = rec.ref
-            if ploidy == 2 and seq2 is None and not missing_h2:
-                seq2 = rec.ref
+            seqs = sample_seqs(rec, alleles, alts_per_haplotype(vcf.header))
+            seq1 = seqs[0]
+            seq2 = seqs[1] if ploidy == 2 else None
 
             ref_span = info_get(rec, 'REF_SPAN')
 
@@ -475,8 +504,7 @@ def _index_clinical(rec, tr_start: int, tr_end: int, hinfo: Dict[str, Any]) -> D
     try:
         sample = rec.samples[0]
         alleles_idx, _ = genotype(sample)
-        seqs = [allele_seq(rec, i) if i is not None else None for i in alleles_idx]
-        seqs = [s if (s is not None or i is None) else rec.ref for s, i in zip(seqs, alleles_idx)]
+        seqs = sample_seqs(rec, alleles_idx, bool(hinfo.get('alts_per_haplotype')))
         hemi = is_hemizygous_locus(rec.chrom, tr_start, hinfo.get('sample_sex'))
         res = interpret_genotype(entry, seqs, hemizygous=hemi, sex=hinfo.get('sample_sex'))
         units = [a.get('units') for a in res['alleles']]
@@ -746,9 +774,82 @@ async def get_all_regions(vcf_path: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+def _locate_record(records: List[Dict[str, Any]], region: str) -> Optional[Dict[str, Any]]:
+    """
+    Indexed record for ``region``: the exact 'chr:pos-stop', else the one that
+    overlaps it most. Catalog and typed coordinates rarely equal POS-END.
+    """
+    parsed = parse_region(region)
+    if parsed is None:
+        return next((r for r in records if r['region'] == region), None)
+    chrom, start, end = parsed
+    best, best_ov = None, 0
+    for r in records:
+        if r['region'] == region:
+            return r
+        if r['chrom'] != chrom:
+            continue
+        ov = min(r['stop'], end) - max(r['pos'], start) + 1
+        if ov > best_ov:
+            best, best_ov = r, ov
+    return best
+
+
+def _search_catalog(query: str) -> List[Tuple[int, Dict[str, Any]]]:
+    """Catalog loci for a gene or disease name, best match first: (rank, entry)."""
+    query = query.strip().lower()
+    found = []
+    for e in load_pathogenic_catalog():
+        gene, disease = (e.get('gene') or "").lower(), (e.get('disease') or "").lower()
+        rank = 0 if gene == query else 1 if gene.startswith(query) else 2 if query in gene else 3 if query in disease else None
+        if rank is not None:
+            found.append((rank, e))
+    return sorted(found, key=lambda x: (x[0], (x[1].get('gene') or "").lower()))
+
+
+@app.get("/api/vcf/search")
+def search_loci(vcf_path: str, q: str, limit: int = 12):
+    """
+    Quick search in the loaded VCF: catalog loci by gene or disease (region is
+    None when the VCF has no record there), and loci by coordinates.
+    """
+    _ensure_loaded(vcf_path)
+    records = vcf_cache[vcf_path]['records']
+    query = q.strip().lower().replace(",", "")
+    if not query:
+        return {"genes": [], "regions": []}
+    limit = max(1, min(limit, 100))
+    by_id = {r['catalog_id']: r for r in records if r.get('catalog_id')}
+    ranked = []
+    for rank, e in _search_catalog(query):
+        r = by_id.get(e.get('id'))
+        ranked.append((rank, r is None, (e.get('gene') or "").lower(), {
+            "gene": e.get('gene'), "disease": e.get('disease'), "catalog_region": e['region'],
+            "region": r['region'] if r else None, "clinical_verdict": r.get('clinical_verdict') if r else None}))
+    ranked.sort(key=lambda x: x[:3])
+
+    # 'chr1:100-200', or one position; the rest of a half-typed one may follow
+    typed = re.match(r'(?:chr)?(\w+):(\d+)(?:-(\d+))?$', query)
+    if typed:
+        chrom, start, end = typed.group(1), int(typed.group(2)), int(typed.group(3) or typed.group(2))
+        covering = [r['region'] for r in records
+                    if re.sub('^chr', '', r['chrom'].lower()) == chrom and r['pos'] <= end and r['stop'] >= start]
+        begins = (r['region'] for r in records if re.sub('^chr', '', r['region'].lower()).startswith(f"{chrom}:{typed.group(2)}")) if not typed.group(3) else ()
+        hits = iter(dict.fromkeys([*covering, *begins]))
+    elif any(c.isdigit() for c in query):
+        hits = (r['region'] for r in records if query in r['region'].lower())
+    else:
+        hits = iter(())
+    return {"genes": [x[3] for x in ranked[:limit]], "regions": [h for h, _ in zip(hits, range(limit))]}
+
+
 @app.get("/api/vcf/region-page")
 async def get_region_page(vcf_path: str, region: str, genotype_filter: Optional[str] = None, page_size: int = 50):
-    """Find which page a specific region is on"""
+    """
+    Page of the locus at ``region`` (see _locate_record). ``region`` in the
+    answer is the name of that locus in the VCF; success is False when the
+    locus is in the VCF but not among the filtered ones.
+    """
     try:
         if not Path(vcf_path).exists():
             raise HTTPException(status_code=404, detail="VCF file not found")
@@ -771,21 +872,19 @@ async def get_region_page(vcf_path: str, region: str, genotype_filter: Optional[
         else:
             filtered = records
         
-        # Find the index of the region
-        region_index = None
-        for idx, r in enumerate(filtered):
-            if r['region'] == region:
-                region_index = idx
-                break
-        
+        located = _locate_record(records, region)
+        if located is None:
+            raise HTTPException(status_code=404, detail=f"No locus of this VCF overlaps {region}")
+        region_index = next((i for i, r in enumerate(filtered) if r is located), None)
         if region_index is None:
-            raise HTTPException(status_code=404, detail="Region not found in filtered results")
+            return {"success": False, "region": located['region'], "total_matching": len(filtered)}
         
         # Calculate page number (0-indexed)
         page_number = region_index // page_size
         
         return {
             "success": True,
+            "region": located['region'],
             "page": page_number,
             "index": region_index,
             "total_matching": len(filtered)
@@ -1078,6 +1177,26 @@ def get_somatic_region(vcf_path: str, region: str, somatic_path: Optional[str] =
     return out
 
 
+@app.get("/api/vcf/reads")
+def get_region_reads(vcf_path: str, region: str, molecules_path: Optional[str] = None, per_group: int = 100):
+    """The reads of one locus with their bases and motifs, for the read view. Needs the read table that
+    TandemTwister >= 0.8.1 writes with ``-rs true``; ``available`` / ``has_sequences`` say what is missing."""
+    path = _somatic_files(vcf_path, molecules_path=molecules_path)["molecules"]
+    with pysam.VariantFile(vcf_path) as v:
+        rec = fetch_record(v, region)
+        if rec is None:
+            raise HTTPException(status_code=404, detail="Region not found")
+        chrom, start0, end = tr_interval(rec)
+        region_id = rec.id or f"{chrom}:{start0}-{end}"
+        alleles = list(rec.samples[0].alleles or ()) if len(rec.samples) else []
+    if not path:
+        return {"available": False, "has_sequences": False, "motifs": [], "groups": []}
+    try:
+        return {"available": True, **somaticmod.region_reads(path, region_id, alleles, max(1, min(per_group, 1000)))}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not read the table of the reads: {e}")
+
+
 @app.get("/api/vcf/somatic/error-model")
 def get_somatic_error_model(vcf_path: str, error_model_path: Optional[str] = None):
     files = _somatic_files(vcf_path, error_model_path=error_model_path)
@@ -1306,7 +1425,7 @@ def process_vcf_file_for_loading(args):
         return None
 
 @app.post("/api/population/load")
-async def load_population_vcf_files(request: PopulationLoadRequest):
+def load_population_vcf_files(request: PopulationLoadRequest):
     """Load population/cohort VCF files from a folder with parallel processing"""
     _require_allowed_folder(request.folder_path)
     try:
@@ -1321,31 +1440,13 @@ async def load_population_vcf_files(request: PopulationLoadRequest):
         if not all_vcf_files:
             raise HTTPException(status_code=404, detail="No VCF files found in the folder")
         
-        vcf_files = []
-        sample_info = []
-        
-        # Process files in parallel using ProcessPoolExecutor for true parallelism
-        file_paths = [str(f) for f in all_vcf_files]
-        
-        with ProcessPoolExecutor(max_workers=COHORT_WORKERS) as executor:
-            # Submit all tasks
-            future_to_file = {executor.submit(process_vcf_file_for_loading, file_path): file_path 
-                            for file_path in file_paths}
-            
-            # Collect results as they complete
-            for future in as_completed(future_to_file):
-                try:
-                    result = future.result()
-                    if result is not None:
-                        vcf_files.append(result['filename'])
-                        sample_info.append(result)
-                except Exception as e:
-                    file_path = future_to_file[future]
-                    print(f"Error processing {file_path}: {e}")
-                    continue
-        
+        sample_info = [r for r in map_files(process_vcf_file_for_loading, sorted(str(f) for f in all_vcf_files)) if r is not None]
+        vcf_files = [r['filename'] for r in sample_info]
+
         # Cache sample info for fast access later
         cohort_sample_cache[str(folder_path)] = sample_info
+        # loaded again: files may have been added or replaced
+        cohort_regions_cache.pop(str(folder_path), None)
         
         return {
             "success": True,
@@ -1375,7 +1476,7 @@ def extract_regions_from_vcf_file(args):
         return []
 
 @app.get("/api/population/regions")
-async def get_population_regions(folder_path: str):
+def get_population_regions(folder_path: str):
     """Get all available regions from all VCF files in a cohort folder for autocomplete"""
     _require_allowed_folder(folder_path)
     try:
@@ -1384,7 +1485,7 @@ async def get_population_regions(folder_path: str):
             raise HTTPException(status_code=404, detail="Population folder not found")
         
         # Check cache first
-        cache_key = str(folder_path)
+        cache_key = str(folder)
         if cache_key in cohort_regions_cache:
             cached_regions = cohort_regions_cache[cache_key]
             return {
@@ -1400,25 +1501,10 @@ async def get_population_regions(folder_path: str):
         if not vcf_files:
             raise HTTPException(status_code=404, detail="No VCF files found in the folder")
         
-        # Process files in parallel - MUCH faster than sequential
         all_regions = set()
-        file_paths = [str(f) for f in vcf_files]
-        
-        # Use ProcessPoolExecutor for parallel processing
-        with ProcessPoolExecutor(max_workers=COHORT_WORKERS) as executor:
-            future_to_file = {executor.submit(extract_regions_from_vcf_file, file_path): file_path 
-                            for file_path in file_paths}
-            
-            # Collect results as they complete
-            for future in as_completed(future_to_file):
-                try:
-                    regions = future.result()
-                    all_regions.update(regions)
-                except Exception as e:
-                    file_path = future_to_file[future]
-                    print(f"Error extracting regions from {file_path}: {e}")
-                    continue
-        
+        for regions in map_files(extract_regions_from_vcf_file, [str(f) for f in vcf_files]):
+            all_regions.update(regions or ())
+
         # Sort regions properly by chromosome and position
         def sort_region(region_str):
             """Parse region string and return sortable tuple"""
@@ -1613,10 +1699,9 @@ def get_sample_name_from_file(vcf_file_path: str):
         return None
 
 @app.get("/api/population/region/{region_str}/ids")
-async def get_population_region_ids(region_str: str, folder_path: str, mode: str = 'cohort-read'):
+def get_population_region_ids(region_str: str, folder_path: str, mode: str = 'cohort-read'):
     """Get sample IDs by loading one sample first, then return all sample names from folder"""
     _require_allowed_folder(folder_path)
-    import time
     start_time = time.time()
     
     try:
@@ -1626,9 +1711,9 @@ async def get_population_region_ids(region_str: str, folder_path: str, mode: str
         
         # Try to use cached sample info first (from /api/population/load)
         sample_ids = []
-        if str(folder_path) in cohort_sample_cache:
+        if str(folder) in cohort_sample_cache:
             # Use cached sample info (much faster!)
-            cached_info = cohort_sample_cache[str(folder_path)]
+            cached_info = cohort_sample_cache[str(folder)]
             sample_ids = [{'sample_name': info['sample_name'], 'file_path': info['path']} 
                          for info in cached_info]
             print(f"Using cached sample info: {len(sample_ids)} samples")
@@ -1639,23 +1724,8 @@ async def get_population_region_ids(region_str: str, folder_path: str, mode: str
             if not vcf_files:
                 raise HTTPException(status_code=404, detail="No VCF files found in the folder")
             
-            file_paths = [str(f) for f in vcf_files]
-            
-            # Use ProcessPoolExecutor to read headers in parallel
-            with ProcessPoolExecutor(max_workers=COHORT_WORKERS) as executor:
-                future_to_file = {executor.submit(get_sample_name_from_file, file_path): file_path 
-                                for file_path in file_paths}
-                
-                for future in as_completed(future_to_file):
-                    try:
-                        result = future.result()
-                        if result is not None:
-                            sample_ids.append(result)
-                    except Exception as e:
-                        file_path = future_to_file[future]
-                        print(f"Error getting sample name from {file_path}: {e}")
-                        continue
-        
+            sample_ids = [r for r in map_files(get_sample_name_from_file, sorted(str(f) for f in vcf_files)) if r is not None]
+
         if not sample_ids:
             raise HTTPException(status_code=404, detail="No samples found")
         
@@ -1787,7 +1857,7 @@ def _population_coverage(folder_path: str, vcf_path: str) -> Dict[str, Any]:
 
 
 @app.get("/api/population/coverage")
-async def population_coverage(folder_path: str, vcf_path: str):
+def population_coverage(folder_path: str, vcf_path: str):
     """Which loci of the loaded sample the population folder covers."""
     _require_allowed_folder(folder_path)
     if not Path(vcf_path).is_file():
@@ -1801,10 +1871,9 @@ async def population_coverage(folder_path: str, vcf_path: str):
 
 
 @app.get("/api/population/region/{region_str}/samples")
-async def get_population_region_samples(region_str: str, folder_path: str, sample_names: str = "", mode: str = 'cohort-read'):
+def get_population_region_samples(region_str: str, folder_path: str, sample_names: str = "", mode: str = 'cohort-read'):
     """Get full records for specific sample names (lazy loading) using multiprocessing"""
     _require_allowed_folder(folder_path)
-    import time
     start_time = time.time()
     
     try:
@@ -1820,8 +1889,8 @@ async def get_population_region_samples(region_str: str, folder_path: str, sampl
         
         # Use cached sample info if available (much faster!)
         sample_to_file = {}
-        if str(folder_path) in cohort_sample_cache:
-            cached_info = cohort_sample_cache[str(folder_path)]
+        if str(folder) in cohort_sample_cache:
+            cached_info = cohort_sample_cache[str(folder)]
             for info in cached_info:
                 if info['sample_name'] in requested_samples:
                     sample_to_file[info['sample_name']] = info['path']
@@ -1854,25 +1923,15 @@ async def get_population_region_samples(region_str: str, folder_path: str, sampl
         for f, (sample_name, record) in indexed.items():
             population_records[_unique_key(population_records, sample_name, record)] = record
 
-        # Process only requested samples using ProcessPoolExecutor for true parallelism
+        # Parse the other requested samples
         file_args = [(sample_to_file[sample], region_str, mode) for sample in requested_samples
                      if sample in sample_to_file and sample_to_file[sample] not in indexed]
         
-        # Use ProcessPoolExecutor for CPU-bound parsing tasks
-        with ProcessPoolExecutor(max_workers=COHORT_WORKERS) as executor:
-            future_to_file = {executor.submit(process_single_vcf_file, args): args[0] for args in file_args}
-            
-            for future in as_completed(future_to_file):
-                try:
-                    result = future.result()
-                    if result is not None:
-                        sample_name, record = result
-                        population_records[_unique_key(population_records, sample_name, record)] = record
-                except Exception as e:
-                    file_path = future_to_file[future]
-                    print(f"Error processing {file_path}: {e}")
-                    continue
-        
+        for result in map_files(process_single_vcf_file, file_args):
+            if result is not None:
+                sample_name, record = result
+                population_records[_unique_key(population_records, sample_name, record)] = record
+
         elapsed = time.time() - start_time
         print(f"Loaded {len(population_records)} samples in {elapsed:.2f}s")
         
@@ -1886,7 +1945,7 @@ async def get_population_region_samples(region_str: str, folder_path: str, sampl
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/population/region/{region_str}")
-async def get_population_region_data(region_str: str, folder_path: str):
+def get_population_region_data(region_str: str, folder_path: str):
     """Get population/cohort data for a specific region using parallel processing (legacy - loads all at once)"""
     _require_allowed_folder(folder_path)
     try:
@@ -1904,25 +1963,13 @@ async def get_population_region_data(region_str: str, folder_path: str):
         
         # Prepare arguments for parallel processing (3 args: file_path, region_str, cohort_mode)
         # Use None for cohort_mode to auto-detect format (individual mode has no explicit mode)
-        file_args = [(str(vcf_file), region_str, None) for vcf_file in vcf_files]
+        file_args = [(str(vcf_file), region_str, None) for vcf_file in sorted(vcf_files)]
         
-        # Use ProcessPoolExecutor for true parallel processing (CPU-bound parsing)
-        with ProcessPoolExecutor(max_workers=COHORT_WORKERS) as executor:
-            # Submit all tasks
-            future_to_file = {executor.submit(process_single_vcf_file, args): args[0] for args in file_args}
-            
-            # Collect results as they complete
-            for future in as_completed(future_to_file):
-                try:
-                    result = future.result()
-                    if result is not None:
-                        sample_name, record = result
-                        population_records[_unique_key(population_records, sample_name, record)] = record
-                except Exception as e:
-                    file_path = future_to_file[future]
-                    print(f"Error processing {file_path}: {e}")
-                    continue
-        
+        for result in map_files(process_single_vcf_file, file_args):
+            if result is not None:
+                sample_name, record = result
+                population_records[_unique_key(population_records, sample_name, record)] = record
+
         # Return after processing all files
         return {
             "success": True,
@@ -2060,13 +2107,13 @@ def _cohort_catalog_records(folder_path: str, mode: Optional[str], only_ids: Opt
     todo = [f for f in files if f not in scans]
     if todo:
         fresh = []
-        with ProcessPoolExecutor(max_workers=COHORT_WORKERS) as ex:
-            for vcf_file, header_name, recs in ex.map(_scan_file_catalog, [(f, mode, ids) for f in todo]):
-                if header_name is None:
-                    continue
-                scans[vcf_file] = (header_name, recs)
-                if ids is None:
-                    fresh.append((vcf_file, header_name, recs))
+        for scan in map_files(_scan_file_catalog, [(f, mode, ids) for f in todo]):
+            if scan is None or scan[1] is None:
+                continue
+            vcf_file, header_name, recs = scan
+            scans[vcf_file] = (header_name, recs)
+            if ids is None:
+                fresh.append((vcf_file, header_name, recs))
         if fresh:
             cohortidx.put_many(fresh, mode, engine)
     per_locus: Dict[str, List[Dict[str, Any]]] = {}
@@ -2509,12 +2556,11 @@ def check_pathogenicity(chr: str, start: int, end: int):
 
 @app.get("/api/pathogenic/search")
 def search_by_gene(gene: str):
-    """Search the pathogenic catalog by gene name (case-insensitive substring)."""
+    """Search the pathogenic catalog by gene or disease name, best match first; an empty name lists the whole catalog."""
     catalog = load_pathogenic_catalog()
     if not catalog:
         return {"success": False, "regions": [], "message": "Pathogenic catalog not available"}
-    q = gene.lower().strip()
-    regions = [_catalog_response(e) for e in catalog if e.get('gene') and q in e['gene'].lower()]
+    regions = [_catalog_response(e) for _, e in _search_catalog(gene)]
     return {"success": True, "regions": regions, "count": len(regions)}
 
 

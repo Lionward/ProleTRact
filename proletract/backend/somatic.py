@@ -20,7 +20,7 @@ from __future__ import annotations
 import gzip
 import os
 import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 SOMATIC_COLUMNS = ["region", "motif", "haplotype", "reads", "inherited_length", "status", "direction",
                    "min_change", "changed_reads", "fraction", "fraction_low", "fraction_high",
@@ -28,6 +28,8 @@ SOMATIC_COLUMNS = ["region", "motif", "haplotype", "reads", "inherited_length", 
                    "like_other_haplotype", "lengths", "phasing", "read_kinds"]
 MOLECULE_COLUMNS = ["region", "motifs", "read", "status", "length", "min_length", "units", "motif_path",
                     "haplotype", "phase_block", "phase", "strand", "mapq", "base_quality", "read_length"]
+# added by TandemTwister >= 0.8.1 with -rs true, behind the columns above
+READ_COLUMNS = MOLECULE_COLUMNS + ["allele", "sequence", "spans", "side", "methylation", "cpgs"]
 
 # status -> (group, short label, plain-language explanation), wording after SOMATIC.md
 STATUS_INFO: Dict[str, Tuple[str, str, str]] = {
@@ -429,7 +431,7 @@ def region_molecules(path: str, region_id: str, limit: int = 2000) -> Dict[str, 
             if f[0] != region_id:
                 continue  # rows of a region were not contiguous (should not happen)
             seen += 1
-            if len(f) != len(MOLECULE_COLUMNS):
+            if len(f) < len(MOLECULE_COLUMNS):
                 continue
             counts[f[3]] = counts.get(f[3], 0) + 1
             if len(reads) < limit:
@@ -443,3 +445,66 @@ def region_molecules(path: str, region_id: str, limit: int = 2000) -> Dict[str, 
                 })
     return {"reads": reads, "status_counts": counts, "total": n, "truncated": n > len(reads),
             "status_info": MOLECULE_STATUS_INFO}
+
+
+def _spread(rows: List[Any], n: int) -> List[Any]:
+    """At most n rows, evenly spaced, the first and the last one included."""
+    if len(rows) <= n:
+        return rows
+    if n < 2:
+        return rows[:n]
+    return [rows[round(i * (len(rows) - 1) / (n - 1))] for i in range(n)]
+
+
+def _motifs_in_read(f: Dict[str, str]) -> Tuple[str, List[str]]:
+    """Positions and motif ids of a read. In noisy reads a copy can lie behind the last base: it is left out."""
+    ids = [i for run in f["motif_path"].split(",") if "x" in run for i in [run.split("x")[0]] * int(run.split("x")[1])]
+    spans = [] if f["spans"] == "." else f["spans"].split("_")
+    kept = [(s, i) for s, i in zip(spans, ids) if int(s.strip("()").split("-")[1]) <= len(f["sequence"])]
+    return "_".join(s for s, _ in kept), [i for _, i in kept]
+
+
+def region_reads(path: str, region_id: str, alleles: Sequence[Optional[str]] = (), per_group: int = 100) -> Dict[str, Any]:
+    """
+    Reads of one locus with their bases (``-rs true``), in groups: the allele of the VCF they
+    support ("1", "2", or "1,2" if there is only one), "." (used, but put to no allele) and "ends"
+    (they end inside the repeat). ``alleles`` are the two allele sequences of the VCF record. A group with
+    more than ``per_group`` reads is thinned out evenly by length; the counts are of all reads.
+    """
+    from pysam.libcbgzf import BGZFile
+    with BGZFile(path, "rb") as fh:
+        header = fh.readline().decode().lstrip("#").rstrip("\n").split("\t")
+    if header[:len(READ_COLUMNS)] != READ_COLUMNS:
+        return {"has_sequences": False, "motifs": [], "groups": []}
+    off, n = _molecule_index(path).get(region_id, (0, 0))
+    groups: Dict[str, List[Dict[str, Any]]] = {}
+    motifs: List[str] = []
+    with BGZFile(path, "rb") as fh:
+        fh.seek(off)
+        for _ in range(n):
+            f = dict(zip(READ_COLUMNS, fh.readline().decode().rstrip("\n").split("\t")))
+            motifs = f["motifs"].split(",")
+            if f["sequence"] == ".":
+                continue
+            groups.setdefault("ends" if f["length"] == "." else f["allele"], []).append(f)
+    out = []
+    for key in sorted(groups, key=lambda k: (["1", "1,2", "2", ".", "ends"].index(k) if k in ("1", "1,2", "2", ".", "ends") else 9)):
+        rows = groups[key]
+        size = "min_length" if key == "ends" else "length"
+        rows.sort(key=lambda f: (-int(f[size]), f["read"]))
+        index = {"1": 0, "1,2": 0, "2": 1}.get(key)
+        allele = alleles[index] if index is not None and index < len(alleles) else None
+        reads = [{
+            "read": f["read"], "status": f["status"], "length": int(f[size]), "side": None if f["side"] == "." else f["side"],
+            "sequence": f["sequence"], **dict(zip(("spans", "motif_ids"), _motifs_in_read(f))),
+            "haplotype": _num(f["haplotype"]), "strand": f["strand"], "mapq": _num(f["mapq"]), "base_quality": _num(f["base_quality"]),
+            "read_length": _num(f["read_length"]), "methylation": _num(f["methylation"]), "cpgs": _num(f["cpgs"]),
+            "identical": f["sequence"] == allele if allele else None,
+        } for f in _spread(rows, max(1, per_group))]
+        unit = min((len(m) for m in motifs), default=1)
+        out.append({
+            "key": key, "total": len(rows), "reads": reads,
+            "identical": sum(f["sequence"] == allele for f in rows) if allele else None,
+            "within_one_motif": sum(abs(len(f["sequence"]) - len(allele)) <= unit for f in rows) if allele else None,
+        })
+    return {"has_sequences": True, "motifs": motifs, "groups": out}

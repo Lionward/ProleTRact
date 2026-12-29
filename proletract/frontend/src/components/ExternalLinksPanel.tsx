@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import Icon from './Icon';
 import './ExternalLinksPanel.css';
 import externalLinksData from '../data/externalLinks.json';
 
@@ -112,7 +113,7 @@ const ExternalLinksPanel: React.FC<ExternalLinksPanelProps> = ({
   return (
     <div className="external-links-panel">
       <div className="external-links-header">
-        <h3>🔗 External Resources</h3>
+        <h3><Icon name="link" /> External Resources</h3>
         <p className="external-links-subtitle">Quick links to related databases and tools</p>
       </div>
       

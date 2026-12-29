@@ -1,4 +1,5 @@
 import React from 'react';
+import Icon from './Icon';
 import FilterBuilder from './FilterBuilder';
 import './FilterPanel.css';
 
@@ -31,7 +32,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
       <div className="filter-panel" role="dialog" aria-label="Advanced filters">
         <div className="filter-panel-header">
           <h2 className="filter-panel-title">
-            <span className="filter-panel-icon">🔍</span>
+            <span className="filter-panel-icon"><Icon name="search" /></span>
             Filters
           </h2>
           <button
@@ -39,7 +40,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
             onClick={onClose}
             aria-label="Close filters"
           >
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <div className="filter-panel-body">

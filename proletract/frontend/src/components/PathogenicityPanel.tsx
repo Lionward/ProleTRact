@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import ThresholdGauge from './ThresholdGauge';
+import Icon from './Icon';
 import {
   Interpretation, AlleleInterpretation, CATEGORY_COLOR, CATEGORY_LABEL, VERDICT_COLOR, VERDICT_LABEL,
   runLengthString, inheritanceList, shortMotif, RARITY_COLOR, RARITY_LABEL, fmtPercentile, BackgroundPlacement,
 } from '../lib/interpretation';
-import ReferenceBackground from './ReferenceBackground';
 import './PathogenicityPanel.css';
 
 interface PathogenicityPanelProps {
@@ -18,7 +17,7 @@ interface PathogenicityPanelProps {
   region: string;
   /** Gene/disease title and verdict badge (off when a locus header shows them). */
   showTitle?: boolean;
-  /** 'summary' = verdict, gauge and allele table; 'details' = structure, background, facts, links. */
+  /** 'summary' = verdict and allele table; 'details' = structure, facts, links. */
   part?: 'all' | 'summary' | 'details';
 }
 
@@ -98,9 +97,9 @@ const PathogenicityPanel: React.FC<PathogenicityPanelProps> = ({
       `Locus ${region}${trStart != null && trEnd != null ? ` (repeat ${chr}:${trStart}-${trEnd})` : ''}`,
       `Verdict: ${VERDICT_LABEL[it.verdict] || it.verdict}`,
       ...it.alleles.map((a, i) => {
-        const parts = [a.variant_unit ? `${labels[i]}: ${a.units ?? '?'} pathogenic (frameshift) unit(s) among ~${a.benign_units ?? '?'} repeat units` : `${labels[i]}: ${a.units ?? '?'} ${shortMotif(a.disease_motif || motif)} units`.trim(),
+        const parts = [a.variant_unit ? `${labels[i]}: ${a.units ?? '?'} pathogenic (frameshift) unit${a.units === 1 ? '' : 's'} among ~${a.benign_units ?? '?'} repeat units` : `${labels[i]}: ${a.units ?? '?'} ${shortMotif(a.disease_motif || motif)} units`.trim(),
           CATEGORY_LABEL[a.category] || a.category];
-        if (a.n_interruptions) parts.push(`${a.n_interruptions} interruption(s)`);
+        if (a.n_interruptions) parts.push(`${a.n_interruptions} interruption${a.n_interruptions === 1 ? '' : 's'}`);
         if (a.background) parts.push(`gnomAD ${fmtPercentile(a.background.percentile)}`);
         return parts.join(', ');
       }),
@@ -137,7 +136,7 @@ const PathogenicityPanel: React.FC<PathogenicityPanelProps> = ({
   if (cat.location_in_gene) facts.push(['Location', cat.location_in_gene]);
 
   return (
-    <div className={`pathogenicity-panel ${part !== 'all' ? `pp-part-${part}` : ''}`} style={{ borderColor: verdictColor }}>
+    <div className={`pathogenicity-panel ${part !== 'all' ? `pp-part-${part}` : ''}`}>
       {part !== 'details' && (<>
       <div className="pathogenicity-header">
         <div>
@@ -163,18 +162,8 @@ const PathogenicityPanel: React.FC<PathogenicityPanelProps> = ({
 
       {it.warnings.length > 0 && (
         <ul className="pathogenicity-warnings">
-          {it.warnings.map((w, i) => <li key={i}>⚠ {w}</li>)}
+          {it.warnings.map((w, i) => <li key={i}><Icon name="warning" /> {w}</li>)}
         </ul>
-      )}
-
-      {hasRanges && (
-        <ThresholdGauge
-          ranges={r}
-          subBands={it.sub_bands}
-          contraction={contraction}
-          motif={motif}
-          markers={it.alleles.map((a, i) => ({ label: labels[i] || `A${i + 1}`, units: a.units, category: a.category }))}
-        />
       )}
 
       <table className="allele-interp-table">
@@ -220,7 +209,7 @@ const PathogenicityPanel: React.FC<PathogenicityPanelProps> = ({
                 {it.background && <td className="num"><BackgroundCell b={a.background} /></td>}
               </tr>
               {a.note && (
-                <tr className="allele-note-row"><td></td><td colSpan={it.background ? 8 : 7}>ℹ {a.note}</td></tr>
+                <tr className="allele-note-row"><td></td><td colSpan={it.background ? 8 : 7}><Icon name="info" /> {a.note}</td></tr>
               )}
             </React.Fragment>
           ))}
@@ -247,14 +236,6 @@ const PathogenicityPanel: React.FC<PathogenicityPanelProps> = ({
             </div>
           ))}
         </div>
-      )}
-
-      {it.background && trStart != null && trEnd != null && (
-        <ReferenceBackground
-          chr={chr} start={trStart} end={trEnd}
-          ranges={r} subBands={it.sub_bands}
-          markers={it.alleles.map((a, i) => ({ label: labels[i] || `A${i + 1}`, placement: a.background, category: a.category }))}
-        />
       )}
 
       <div className="pathogenicity-actions">

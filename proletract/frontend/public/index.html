@@ -17,6 +17,10 @@
         background-color: #f0f2f6;
       }
     </style>
+    <script>
+      // before the first paint, so a light page does not flash dark
+      try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark'); } catch (e) { /* storage blocked */ }
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

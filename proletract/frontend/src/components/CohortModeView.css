@@ -1,0 +1,12 @@
+.cohort-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0 0 0.75rem; }
+.cohort-source { flex: 1 1 auto; font-size: var(--fs-sm); color: var(--text-muted); }
+.cohort-locus-menu { padding: 0.5rem; overflow: hidden; }
+.cohort-locus-menu input { width: 100%; height: 30px; padding: 0 0.6rem; font-size: var(--fs-sm); }
+.cohort-locus-menu ul { margin: 0.4rem 0 0; padding: 0; max-height: 300px; overflow-y: auto; list-style: none; }
+.cohort-empty p { color: var(--text-secondary); }
+.cohort-run { height: 30px; padding: 0 0.9rem; background: var(--accent); color: #fff; font-size: var(--fs-sm); }
+.cohort-run:hover:not(:disabled) { background: var(--accent-hover); }
+.cohort-run:disabled { background: var(--surface-3); color: var(--text-muted); }
+.cohort-mode-view .cls-table th { position: sticky; top: 0; z-index: 1; background: var(--surface-1); }
+.cohort-mode-view .cls-table td { padding: 0.4rem 0.45rem; }
+.cohort-mode-view .cls-table td strong { font-weight: 600; }
