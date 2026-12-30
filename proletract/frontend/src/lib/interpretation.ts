@@ -7,11 +7,11 @@ import { LocusMethylation } from './methylation';
 
 export type AlleleCategory =
   | 'normal' | 'intermediate' | 'premutation' | 'reduced_penetrance'
-  | 'pathogenic' | 'indeterminate' | 'unknown' | 'no_call';
+  | 'pathogenic' | 'indeterminate' | 'unknown' | 'not_classified' | 'no_call';
 
 export type Verdict =
   | 'pathogenic_range' | 'pathogenic_range_single_allele' | 'carrier' | 'premutation'
-  | 'intermediate' | 'indeterminate' | 'normal' | 'no_call' | 'unknown' | 'not_genotyped';
+  | 'intermediate' | 'indeterminate' | 'normal' | 'no_call' | 'unknown' | 'not_classified' | 'not_genotyped';
 
 export interface Interruption {
   sequence: string;
@@ -25,6 +25,7 @@ export interface AlleleInterpretation {
   pure_units?: number;  // exact motif copies only
   disease_motif?: string;
   tract_motif?: string;
+  units_range?: [number, number]; // confidence interval of units, if the caller writes one
   longest_pure?: number;
   interruptions?: Interruption[];
   n_interruptions?: number;
@@ -44,7 +45,7 @@ export interface AlleleInterpretation {
 
 /** Long VNTR motifs abbreviated for labels: CCGGGG…(61 bp) */
 export const shortMotif = (m?: string | null, keep = 12): string =>
-  !m ? '' : m.length <= keep ? m : `${m.slice(0, 6)}…(${m.length} bp)`;
+  !m ? '' : m.length > 1 && /^N+$/.test(m) ? `${m.length} bp motif` : m.length <= keep ? m : `${m.slice(0, 6)}…(${m.length} bp)`;
 
 /** Position of one allele in the reference background (backend background.py). */
 export interface BackgroundPlacement {
@@ -174,6 +175,7 @@ export const CATEGORY_COLOR: Record<string, string> = {
   pathogenic: '#EF4444',
   indeterminate: '#94A3B8',
   unknown: '#64748B',
+  not_classified: '#64748B',
   no_call: '#64748B',
 };
 
@@ -185,6 +187,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   pathogenic: 'Pathogenic range',
   indeterminate: 'Between ranges',
   unknown: 'No published range',
+  not_classified: 'Not classified',
   no_call: 'No call',
 };
 
@@ -198,6 +201,7 @@ export const VERDICT_LABEL: Record<string, string> = {
   normal: 'Normal',
   no_call: 'No call',
   unknown: 'No published range',
+  not_classified: 'Not classified',
   not_genotyped: 'Not in VCF',
 };
 
@@ -211,6 +215,7 @@ export const VERDICT_COLOR: Record<string, string> = {
   normal: CATEGORY_COLOR.normal,
   no_call: CATEGORY_COLOR.no_call,
   unknown: CATEGORY_COLOR.unknown,
+  not_classified: CATEGORY_COLOR.not_classified,
   not_genotyped: '#475569',
 };
 
@@ -310,7 +315,7 @@ export const summarizeVerdicts = (records: { [key: string]: any }) => {
     if (!it?.verdict) return;
     counts[it.verdict] = (counts[it.verdict] || 0) + 1;
     n++;
-    if (!['normal', 'no_call', 'unknown', 'indeterminate'].includes(it.verdict)) {
+    if (!['normal', 'no_call', 'unknown', 'not_classified', 'indeterminate'].includes(it.verdict)) {
       const als: AlleleInterpretation[] = it.alleles || [];
       const top = als.reduce<AlleleInterpretation | undefined>((best, a) =>
         a.units != null && (best?.units == null || a.units > best.units) ? a : best, undefined);

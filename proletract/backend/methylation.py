@@ -27,7 +27,10 @@ import os
 import statistics
 from typing import Any, Dict, List, Optional
 
-import pysam
+try:
+    from .callers import open_vcf
+except ImportError:  # running main.py from the backend folder
+    from callers import open_vcf  # type: ignore
 
 MIN_CPG_CALLS = 20     # MC below this: too few calls for a per-allele estimate
 MIN_READS = 3          # MR below this: too few reads
@@ -116,7 +119,7 @@ def sample_baseline(vcf_path: str, max_records: int = 50000) -> Optional[Dict[st
         return _baseline_cache[key]
     values: List[float] = []
     try:
-        with pysam.VariantFile(vcf_path) as v:
+        with open_vcf(vcf_path) as v:
             if "MF" not in v.header.formats or not v.header.samples:
                 _baseline_cache[key] = None
                 return None

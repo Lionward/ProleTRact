@@ -10,6 +10,7 @@
 .at-legend code { font-family: var(--font-mono); font-size: var(--fs-xs); }
 .at-legend .at-interruption { background: var(--text-primary); }
 .at-legend .at-partial { background: var(--border-strong); opacity: 0.6; }
+.at-legend .at-unknown { background: var(--text-muted, #8b8d98); opacity: 0.35; }
 .at-text-button { padding: 0; background: none; color: var(--accent-text); font-size: var(--fs-sm); }
 
 .at-zoom { display: flex; align-items: center; gap: 0.3rem; }

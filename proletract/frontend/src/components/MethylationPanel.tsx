@@ -257,7 +257,7 @@ const MethylationPanel: React.FC<Props> = ({ methylation: m, gene, chr, trStart,
       )}
 
       <p className="meth-footnote">
-        MF is the mean 5mC probability of the allele's CpG calls (TandemTwister -meth). Soft probabilities put
+        MF is the mean 5mC probability of the allele's CpG calls (MF of TandemTwister -meth, AM of TRGT, and for ATaRVa its MA, the mean share of methylated CpGs per read; these two do not count the calls, so their number is the CpGs of the allele times its reads). Soft probabilities put
         unmethylated repeats above 0 %, so alleles are read against this sample's baseline and the cohort, not a
         fixed cut-off. Hollow dots: fewer than {m.thresholds.min_cpg_calls} CpG calls or {m.thresholds.min_reads} reads.
       </p>

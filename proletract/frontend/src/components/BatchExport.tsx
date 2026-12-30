@@ -80,7 +80,7 @@ const BatchExport: React.FC<Props> = ({ vcfPath, folder, cohortRegions, bookmark
       ]);
       if (!overview.data.rows.some((r: KnownLocus) => r.verdict && !QUIET.includes(r.verdict))) setChoice('catalog');
       setKnown(overview.data.rows.filter((r: KnownLocus) => r.region).map((r: KnownLocus) => ({ region: r.region, gene: r.gene, verdict: r.verdict })));
-      setHasReads(!!status?.data.has_molecules);
+      setHasReads(!!status?.data.has_reads);
       setSamples([{ name: (vcfPath || '').split('/').pop()!.replace(/\.vcf(\.b?gz)?$/, ''), path: vcfPath || '' }]);
     };
     load().catch(e => { if (!axios.isCancel(e)) setError(e.response?.data?.detail || e.message); });
@@ -207,7 +207,7 @@ const BatchExport: React.FC<Props> = ({ vcfPath, folder, cohortRegions, bookmark
                 <h3>Files</h3>
                 {cohort && file('cohort', 'One figure per locus', `all samples together, up to ${COHORT_ROWS} alleles`)}
                 {file('alleles', cohort ? 'One figure per sample and locus' : 'Alleles', 'the allele structure')}
-                {file('reads', 'Reads', !cohort && !hasReads ? 'needs a TandemTwister run with -rs true' : 'every read, by allele', !cohort && !hasReads)}
+                {file('reads', 'Reads', !cohort && !hasReads ? 'no file with the reads next to the VCF' : 'every read, by allele', !cohort && !hasReads)}
                 {file('table', 'Table', 'sizes, categories and sequences as CSV')}
                 {file('report', cohort ? 'Report of each sample' : 'Report', 'all disease loci, as a web page to print')}
               </section>

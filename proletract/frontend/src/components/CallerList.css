@@ -1,0 +1,14 @@
+.caller-list { margin-top: 0.8rem; }
+.caller-group + .caller-group { margin-top: 1rem; }
+.caller-group h3 { margin: 0 0 0.45rem; color: var(--text-muted); font-size: var(--fs-sm); font-weight: 500; }
+.caller-list ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.caller-list li a { display: flex; align-items: center; gap: 0.6rem; height: 100%; min-height: 58px; padding: 0.35rem 0.85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-primary); text-decoration: none; }
+.caller-list li a:hover { border-color: var(--accent-text); }
+/* the logos are drawn for a white page */
+.caller-logo { display: flex; flex: none; align-items: center; justify-content: center; height: 46px; margin-left: -0.45rem; padding: 3px 6px; border-radius: 5px; background: #fff; }
+.caller-logo img { display: block; max-width: 92px; height: 40px; object-fit: contain; }
+.caller-text { display: flex; flex-direction: column; min-width: 0; }
+.caller-text strong { font-size: var(--fs-md); font-weight: 600; }
+.caller-text span { color: var(--text-secondary); font-size: var(--fs-sm); }
+.caller-list.detailed ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.caller-credit { margin-top: 0.8rem; color: var(--text-muted); font-size: var(--fs-sm); }

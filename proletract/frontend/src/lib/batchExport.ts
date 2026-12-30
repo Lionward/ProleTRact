@@ -61,7 +61,7 @@ const tableRows = (sample: string, locus: BatchLocus, record: TRRecord, it: Inte
     sample, it?.gene || locus.gene, locus.region, i + 1, record.gt, (record.filter || []).join(';'),
     t.state === 'nocall' ? '' : t.cn, t.state === 'nocall' ? '' : t.length, t.interp?.disease_motif, t.interp?.units, t.interp?.category,
     it ? VERDICT_LABEL[it.verdict] || it.verdict : '', t.state === 'nocall' ? '' : t.reads, t.methylation?.mean_5mC, record.motifs.join('|'),
-    t.sequence.slice(startsWithAnchor(record) ? 1 : 0),
+    (record.sequences ?? 'full') === 'full' ? t.sequence.slice(startsWithAnchor(record) ? 1 : 0) : '', // not the N of callers without bases
   ].map(csvCell).join(','));
 
 /** Alleles of all samples at one locus, longest first, on the motifs of the first sample. */
@@ -154,7 +154,7 @@ export const runBatch = async (
           try {
             const reads: ReadData = (await axios.get(`${API_BASE}/api/vcf/reads`, { params: { vcf_path: sample.path, region: locus.region, per_group: 60 }, signal })).data;
             const total = reads.groups.reduce((n: number, g: { reads: Read[] }) => n + g.reads.length, 0);
-            if (!reads.has_sequences) problems.push(`${where}: no reads, TandemTwister was not run with -rs true`);
+            if (!reads.has_sequences) problems.push(`${where}: no file with the reads next to the VCF`);
             else if (!total) problems.push(`${where}: no read reaches into the repeat`);
             else await figure(`reads/${folder}${stem(locus)}`, many ? `${sample.name}, ${title}` : title, { ...base, tracks: readTracks(reads, record, interpretation, base.hasAnchor, 'length').tracks, compact: true });
           } catch (e: any) {

@@ -12,7 +12,7 @@ from itertools import product
 from typing import Any, Dict, List, Optional
 
 TOLERANCE = 1  # units; allows for +-1 calling noise
-SEVERITY = ["no_call", "unknown", "normal", "indeterminate", "intermediate", "premutation",
+SEVERITY = ["no_call", "not_classified", "unknown", "normal", "indeterminate", "intermediate", "premutation",
             "reduced_penetrance", "pathogenic"]
 
 

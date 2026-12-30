@@ -1,5 +1,7 @@
 import React from 'react';
 import Icon, { IconName } from './Icon';
+import CallerList from './CallerList';
+import { CALLERS } from '../lib/callers';
 import './FeaturesPage.css';
 
 const AVAILABLE: Array<{ icon: IconName; title: string; items: string[] }> = [
@@ -65,13 +67,19 @@ const FeaturesPage: React.FC = () => (
   <div className="features-page">
     <header className="features-header">
       <h1>What ProleTRact can do</h1>
-      <p>ProleTRact is the companion viewer of TandemTwister, the tandem repeat genotyper for long reads and assemblies.</p>
+      <p>ProleTRact is the companion viewer of TandemTwister, the tandem repeat genotyper for long reads and assemblies. It also reads the VCFs of {CALLERS.length - 1} other genotypers.</p>
       <div className="features-logos">
         <img src="/ProleTRact_logo.svg" alt="ProleTRact" />
-        <img src="https://raw.githubusercontent.com/Lionward/tandemtwister/main/logo_tandemtwister.svg" alt="TandemTwister"
+        <img src="/logos/TandemTwister.svg" alt="TandemTwister"
           onError={e => { e.currentTarget.style.display = 'none'; }} />
       </div>
     </header>
+
+    <section>
+      <h2>Supported tools</h2>
+      <p>ProleTRact recognizes the tool from the file. Each locus page says what the file does not contain.</p>
+      <CallerList details />
+    </section>
 
     <section>
       <h2>Available now</h2>

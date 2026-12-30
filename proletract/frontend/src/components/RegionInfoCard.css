@@ -49,3 +49,4 @@
 }
 
 @media (max-width: 600px) { .locus-header-sizes { flex-wrap: wrap; gap: 0.6rem 1.25rem; } }
+.locus-header-range { display: block; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: 400; }

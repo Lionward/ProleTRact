@@ -1,5 +1,5 @@
 """
-Sample-level quality control of one TandemTwister VCF ("Sample QC" tab).
+Sample-level quality control of one VCF ("Sample QC" tab).
 
 One pass over the file answers the questions a geneticist asks before trusting
 any single locus of the run:
@@ -10,7 +10,7 @@ any single locus of the run:
 * What changed against the reference?         zygosity, length-change histogram,
                                                largest expansions / contractions
 * Is methylation usable?                      share of alleles with reliable MF
-* What was run?                               TandemTwister version, command, catalog
+* What was run?                               genotyper, command, catalog
 """
 from __future__ import annotations
 
@@ -20,15 +20,15 @@ import statistics
 from collections import Counter
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-import pysam
-
 try:
-    from .vcf_utils import (alts_per_haplotype, fmt_get, hap_values, genotype, info_get, model_changes, motif_list, per_hap,
+    from .vcf_utils import (alts_per_haplotype, fmt_get, hap_values, genotype, info_get, model_changes, fetch_record, motif_list, per_hap,
                             sample_seqs, sample_sex, to_number, tr_interval, tt_version, filters, is_hemizygous_locus, methylation as meth_fields)
+    from .callers import CallerFile, TrgtFile, caller_label, command_line, open_vcf
     from . import methylation as methmod
 except ImportError:  # running main.py from the backend folder
-    from vcf_utils import (alts_per_haplotype, fmt_get, hap_values, genotype, info_get, model_changes, motif_list, per_hap,  # type: ignore
+    from vcf_utils import (alts_per_haplotype, fmt_get, hap_values, genotype, info_get, model_changes, fetch_record, motif_list, per_hap,  # type: ignore
                            sample_seqs, sample_sex, to_number, tr_interval, tt_version, filters, is_hemizygous_locus, methylation as meth_fields)
+    from callers import CallerFile, TrgtFile, caller_label, command_line, open_vcf  # type: ignore
     import methylation as methmod  # type: ignore
 
 LOW_SUPPORT = 8           # reads per allele below which a call is fragile
@@ -45,11 +45,16 @@ Y_SHARE_FEMALE_MAX = 0.1
 _cache: Dict[Tuple[str, int, int], Dict[str, Any]] = {}
 
 
-def _command(header) -> Optional[str]:
-    for rec in header.records:
-        if rec.key == "command" and rec.value:
-            return str(rec.value).strip()
-    return None
+_command = command_line
+
+
+# the options for the catalog and for the reference genome; tools that write no command or take them by position are left out
+_INPUT_FLAGS = {
+    "TandemTwister": (("-m", "--motif_file"), ("-r", "--ref")), "TRGT": (("-b", "--repeats"), ("-g", "--genome")),
+    "LongTR": (("--regions",), ("--fasta",)), "STRdust": (("-R", "--region-file"), ("",)),
+    "ATaRVa": (("-r", "--regions"), ("-f", "--fasta")), "vamos": (("-r",), ("",)),
+    "HipSTR": (("--regions",), ("--fasta",)), "GangSTR": (("--regions",), ("--ref",)),
+}
 
 
 def _models_of_run(command: Optional[str], version: Optional[str], header) -> Optional[Dict[str, Any]]:
@@ -132,10 +137,14 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
     if key in _cache:
         return _cache[key]
 
-    with pysam.VariantFile(vcf_path) as vcf:
+    with open_vcf(vcf_path) as vcf:
         header = vcf.header
         command = _command(header)
         version = tt_version(header)
+        label = caller_label(header)
+        trgt = isinstance(vcf, TrgtFile)
+        other = isinstance(vcf, CallerFile)
+        whole_copies = other and vcf.sequences == "motifs"
         per_haplotype = alts_per_haplotype(header)
         sex = sample_sex(header)
         sample = header.samples[0] if header.samples else None
@@ -161,6 +170,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         y_np_called = 0
         y_np_total = 0
         meth_alleles = 0
+        mf_seen = 0
         meth_reliable = 0
         mf_values: List[float] = []
         ploidy_seen = Counter()
@@ -229,6 +239,8 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
             ref_bp = max(0, len(ref) - 1)
             seqs = [q for q in sample_seqs(rec, alleles, per_haplotype) if q is not None]
             lens = [max(0, len(q) - 1) if q is not None else None for q in seqs]
+            if whole_copies and ml:     # vamos: less than half a copy cannot be told from the reference
+                lens = [ref_bp if abs(x - ref_bp) * 2 < ml else x for x in lens]
 
             # zygosity by allele length vs reference (allele indices are file-specific)
             known = [x for x in lens if x is not None]
@@ -272,8 +284,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
                         x_depth.append(total)
 
             # length change against the reference
-            cn_ref = to_number(info_get(rec, "CN_ref"))
-            cns = [to_number(x) for x in per_hap(fmt_get(s, "CN"), len(alleles))]
+            cns = [to_number(x) for x in (s.about_copies() if other else per_hap(fmt_get(s, "CN"), len(alleles)))]
             unit = len(motifs[0]) if motifs else None
             seen_len = set()
             for i, L in enumerate(lens):
@@ -284,10 +295,10 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
                 deltas.append(d)
                 if d != 0:
                     cn = cns[i] if i < len(cns) else None
-                    changes.append({"region": f"{chrom}:{start0}-{end}", "chrom": chrom, "start": start0,
-                                    "end": end, "delta_bp": d, "ref_bp": ref_bp, "allele_bp": L,
+                    changes.append({"region": f"{chrom}:{start0}-{end}", "chrom": chrom, "start": start0, "pos": rec.pos,
+                                    "end": end, "stop": rec.stop, "delta_bp": d, "ref_bp": ref_bp, "allele_bp": L,
                                     "motif": motifs[0] if motifs else None, "unit_len": unit,
-                                    "cn": cn, "cn_ref": cn_ref,
+                                    "cn": cn, "cn_ref": None,
                                     "fold": round(L / ref_bp, 2) if ref_bp else None})
 
             # methylation
@@ -295,6 +306,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
                 for m in (meth_fields(s, len(alleles)) or []):
                     meth_alleles += 1
                     if m.get("mean_5mC") is not None:
+                        mf_seen += 1
                         if methmod.reliable(m):
                             meth_reliable += 1
                             mf_values.append(float(m["mean_5mC"]))
@@ -349,6 +361,15 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
 
     exp = _top([c for c in changes if c["delta_bp"] > 0])
     con = _top([c for c in changes if c["delta_bp"] < 0])
+    with open_vcf(vcf_path) as vcf:   # only for the loci in the lists: for TRGT the reference has to be cut first
+        for c in exp + con:
+            rec = fetch_record(vcf, f"{c['chrom']}:{c['pos']}-{c['stop']}")
+            if rec is None or (trgt or other and vcf.sequences == "full") and info_get(rec, "REF_FOUND_HERE") and c["ref_bp"] * (c["unit_len"] or 1) > 100_000:
+                continue   # cutting a long reference takes up to a second
+            c["cn_ref"] = to_number(info_get(rec, "CN_ref"))
+            if other and vcf.sequences == "full":    # so far only the length divided by the motif
+                s = rec.samples[0]
+                c["cn"] = next((to_number(n) for n, q in zip(s["CN"], s.alleles) if q and len(q) - 1 == c["allele_bp"]), c["cn"])
     if annotate:
         for c in exp + con:
             try:
@@ -370,7 +391,7 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         }
 
     meth_summary = None
-    if has_meth:
+    if has_meth and not ((trgt or other) and not mf_seen):   # TRGT and ATaRVa have the field in every file, also without methylation in the reads
         meth_summary = {
             "alleles": meth_alleles, "reliable": meth_reliable,
             "baseline": methmod.baseline_from_values(mf_values),
@@ -410,16 +431,17 @@ def sample_qc(vcf_path: str, annotate: Optional[Callable[[str, int, int], Option
         m = re.search(r"tandemtwister\S*\s+(germline|somatic|assembly)\b", command, re.I)
         subcommand = m.group(1).lower() if m else None
 
+    catalog_flags, reference_flags = _INPUT_FLAGS.get((label or "TandemTwister").split()[0], (("",), ("",)))
     result = {
         "run": {
             "subcommand": subcommand,
-            "sample": sample, "tt_version": version,
+            "sample": sample, "tt_version": version, "caller": label,
             "command": command, "sex_given": sex,
-            "read_type": _flag(command, "-rt", "--reads_type"),
-            "catalog": _flag(command, "-m", "--motif_file"),
-            "reference": _flag(command, "-r", "--ref"),
-            "methylation": has_meth, "depth_field": has_dp,
-            "mode": "assembly" if (ploidy_seen and max(ploidy_seen, key=ploidy_seen.get) == 1 and not has_dp)
+            "read_type": None if trgt or other else _flag(command, "-rt", "--reads_type"),
+            "catalog": _flag(command, *catalog_flags),
+            "reference": _flag(command, *reference_flags),
+            "methylation": meth_summary is not None, "depth_field": has_dp,
+            "mode": "assembly" if (ploidy_seen and max(ploidy_seen, key=ploidy_seen.get) == 1 and not has_dp and not other)
                     else "reads",
         },
         "loci": n,

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Icon, { IconName } from './Icon';
 import RepeatAnimation from './RepeatAnimation';
+import CallerList from './CallerList';
 import TrackView, { Track, buildTrack } from './TrackView';
 import { DataMode, RecentData, forgetData, recentData } from '../lib/recentData';
 import './Welcome.css';
@@ -34,7 +35,7 @@ const Welcome: React.FC<Props> = ({ mode, onOpen, onOpenRecent, onTutorial }) =>
   return (
     <div className="welcome">
       <RepeatAnimation />
-      <h1>Explore tandem repeats from TandemTwister</h1>
+      <h1>Explore tandem repeats from TandemTwister and other genotypers</h1>
       <p className="welcome-lead">Open one sample or a whole cohort to see every allele, the motifs it is made of, and how its size compares with the published ranges.</p>
       <div className="welcome-actions">
         {CHOICES.map(c => (
@@ -44,6 +45,11 @@ const Welcome: React.FC<Props> = ({ mode, onOpen, onOpenRecent, onTutorial }) =>
         ))}
         <button type="button" className="ui-button quiet" onClick={onTutorial}><Icon name="play" /> Take the tour</button>
       </div>
+
+      <section aria-label="Supported tools">
+        <h2>Works with the VCF files of</h2>
+        <CallerList />
+      </section>
 
       {recent.length > 0 && (
         <section aria-label="Opened last">

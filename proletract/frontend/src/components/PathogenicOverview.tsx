@@ -63,7 +63,7 @@ interface PathogenicOverviewProps {
 }
 
 const VERDICT_ORDER = ['pathogenic_range', 'pathogenic_range_single_allele', 'carrier', 'premutation',
-  'intermediate', 'indeterminate', 'normal', 'unknown', 'no_call', 'not_genotyped'];
+  'intermediate', 'indeterminate', 'normal', 'not_classified', 'unknown', 'no_call', 'not_genotyped'];
 
 const PopulationCell: React.FC<{ alleles: OverviewAllele[] }> = ({ alleles }) => {
   const placed = alleles.map(a => a.background).filter((b): b is BackgroundPlacement => !!b);
@@ -161,7 +161,7 @@ const PathogenicOverview: React.FC<PathogenicOverviewProps> = ({ vcfPath, active
           <p className="overview-sub">
             {data.rows.length} catalog loci · {flagged > 0
               ? <strong style={{ color: VERDICT_COLOR.pathogenic_range }}>{flagged} in the pathogenic range</strong>
-              : 'none in the pathogenic range'}
+              : data.rows.some(r => r.verdict === 'not_classified') ? 'not classified: this file has the lengths of the alleles, not their sequences' : 'none in the pathogenic range'}
             {' '}· ranges from {data.catalog?.source || 'catalog'}{data.catalog?.source_version ? ` ${data.catalog.source_version}` : ''}
           </p>
         </div>

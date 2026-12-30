@@ -5,7 +5,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any, Tuple
-import pysam
 from pathlib import Path
 import uvicorn
 import json
@@ -19,7 +18,7 @@ import multiprocessing
 from collections import Counter as Counter_
 
 try:
-    from .interpret import interpret_genotype, SUB_BANDS, CATEGORY_ORDER, run_length
+    from .interpret import classify_units, interpret_genotype, SUB_BANDS, CATEGORY_ORDER, run_length
     from . import background as refbg
     from . import cohort as cohortstats
     from . import report as reportgen
@@ -29,8 +28,10 @@ try:
     from . import methylation as methmod
     from . import qc as qcmod
     from . import somatic as somaticmod
+    from . import callers
+    from .callers import open_vcf
 except ImportError:  # running as a plain script (python main.py)
-    from interpret import interpret_genotype, SUB_BANDS, CATEGORY_ORDER, run_length
+    from interpret import classify_units, interpret_genotype, SUB_BANDS, CATEGORY_ORDER, run_length
     import background as refbg
     import cohort as cohortstats
     import report as reportgen
@@ -40,6 +41,8 @@ except ImportError:  # running as a plain script (python main.py)
     import methylation as methmod
     import qc as qcmod
     import somatic as somaticmod
+    import callers
+    from callers import open_vcf
 
 try:
     from .vcf_utils import (fetch_record, genotype, gt_string, sample_seqs, alts_per_haplotype, per_hap,
@@ -133,7 +136,7 @@ cohort_sample_cache = {}
 cohort_regions_cache = {}
 
 def _open_vcf(vcf_file: str):
-    return pysam.VariantFile(vcf_file)
+    return open_vcf(str(vcf_file))
 
 
 def _common_fields(vcf, rec, ploidy: int) -> Dict[str, Any]:
@@ -158,6 +161,16 @@ def _common_fields(vcf, rec, ploidy: int) -> Dict[str, Any]:
         # TandemTwister >= v0.4.1: reads cut off inside the repeat (allele may be longer)
         'not_spanning': int(to_number(info_get(rec, 'NOT_SPANNING')) or 0),
         'somatic_run': info['somatic_run'],
+        'caller': info['caller'],
+        'reference_found_here': bool(info_get(rec, 'REF_FOUND_HERE')),
+        # other callers: "full", "motifs" (only their order is in the file), "counts" (only copy numbers) or "length" (only the length, the bases are N)
+        'sequences': getattr(rec, 'sequences', 'full'),
+        # the sample alleles were cut into motifs by ProleTRact; the motif itself is not in the file
+        'copies_found_here': isinstance(rec, callers.CallerRecord) and rec.sequences == 'full',
+        'motifs_found_here': getattr(rec, 'motifs_found_here', False),
+        # ExpansionHunter, GangSTR: confidence interval of the copy number, [low, high] or None for each allele
+        'copy_ranges': [None if x is None else list(x) for x in getattr(rec, 'ranges', None) or []] or None,
+        'notes': getattr(rec, 'notes', []),
     }
 
 
@@ -252,9 +265,12 @@ def parse_record(vcf_file: str, region: str) -> Optional[Dict[str, Any]]:
 
             ref_span = info_get(rec, 'REF_SPAN')
 
+            # None: the caller does not write the reads of an allele
+            no_reads = None if isinstance(rec, callers.CallerRecord) and rec.reads is None else 0
+
             def _dp(v):
                 n = to_number(v)
-                return int(n) if n is not None else 0
+                return int(n) if n is not None else no_reads
 
             return {
                 'chr': rec.chrom,
@@ -527,7 +543,7 @@ async def load_vcf(request: VCFLoadRequest):
             del vcf_cache[request.vcf_path]
         
         print(f"Loading VCF file: {request.vcf_path}")
-        vcf = pysam.VariantFile(request.vcf_path)
+        vcf = open_vcf(request.vcf_path)
         records = []
         region_genotypes = {}
         
@@ -549,12 +565,11 @@ async def load_vcf(request: VCFLoadRequest):
             motif_sizes = [len(str(m)) for m in motifs if m]
             motif_size = max(motif_sizes) if motif_sizes else 0
             
-            # copy number: max over the *sample's* haplotypes. The reference
-            # CN (CN_ref) is kept separately - including it made every sample
+            # copy number: max over the *sample's* haplotypes, without the
+            # reference (CN_ref) - including it made every sample
             # look "expanded" at loci whose reference allele exceeds the
             # pathogenic threshold (e.g. MUC1, VWA1).
             cn_max_val = sample_cn_max(rec)
-            cn_ref_val = to_number(info_get(rec, 'CN_ref'))
             _, tr_start0, tr_end = tr_interval(rec)
 
             records.append({
@@ -565,7 +580,6 @@ async def load_vcf(request: VCFLoadRequest):
                 'stop': rec.stop,
                 'motif_size': motif_size,
                 'cn_max': cn_max_val,
-                'cn_ref': cn_ref_val,
                 'tr_start': tr_start0 + 1,
                 'tr_end': tr_end,
                 **_index_clinical(rec, tr_start0 + 1, tr_end, hinfo),
@@ -965,7 +979,7 @@ async def get_region_data(region_str: str, vcf_path: str, population: str = "all
         raise HTTPException(status_code=500, detail=str(e))
 
 SEVERITY = ["pathogenic_range", "pathogenic_range_single_allele", "carrier", "premutation",
-            "intermediate", "indeterminate", "unknown", "no_call", "normal", "not_genotyped"]
+            "intermediate", "indeterminate", "not_classified", "unknown", "no_call", "normal", "not_genotyped"]
 
 
 def _ensure_loaded(vcf_path: str) -> None:
@@ -1003,10 +1017,10 @@ def get_sample_report(vcf_path: str, population: str = "all", format: str = "htm
     from fastapi.responses import HTMLResponse, PlainTextResponse
     _ensure_loaded(vcf_path)
     overview = _pathogenic_overview(vcf_path, population)
-    with pysam.VariantFile(vcf_path) as v:
+    with open_vcf(vcf_path) as v:
         sample = _sample_name(list(v.header.samples), Path(vcf_path))
         hinfo = header_info(v)
-        hinfo["command"] = next((r.value for r in v.header.records if r.key == "command"), None)
+        hinfo["command"] = callers.command_line(v.header)
     try:
         from proletract import __version__ as version
     except Exception:  # pragma: no cover
@@ -1133,12 +1147,15 @@ def get_somatic_status(vcf_path: str, somatic_path: Optional[str] = None, molecu
                        error_model_path: Optional[str] = None):
     """Which TandemTwister v0.6.0 side tables exist next to the VCF, and how the run was made."""
     files = _somatic_files(vcf_path, somatic_path, molecules_path, error_model_path)
-    with pysam.VariantFile(vcf_path) as v:
+    with open_vcf(vcf_path) as v:
         command = re.sub(r"\s+", " ", qcmod._command(v.header) or "") or None
         version = tt_version(v.header)
+        label = callers.caller_label(v.header)
+        trgt = isinstance(v, callers.TrgtFile)
     return {"files": files, "run": somaticmod.run_mode(command), "tt_version": version,
             "has_somatic": files["somatic"] is not None, "has_molecules": files["molecules"] is not None,
-            "has_error_model": files["error_model"] is not None}
+            "has_error_model": files["error_model"] is not None, "caller": label,
+            "has_reads": (callers.spanning_bam(vcf_path) if trgt else files["molecules"]) is not None}
 
 
 @app.get("/api/vcf/somatic/summary")
@@ -1159,7 +1176,7 @@ def get_somatic_region(vcf_path: str, region: str, somatic_path: Optional[str] =
     """Somatic rows (one per copy) and the reads of one locus. ``region`` is the locus as used by
     /api/vcf/region (chr:pos-stop); the side tables are matched by the VCF ID."""
     files = _somatic_files(vcf_path, somatic_path, molecules_path)
-    with pysam.VariantFile(vcf_path) as v:
+    with open_vcf(vcf_path) as v:
         rec = fetch_record(v, region)
         if rec is None:
             raise HTTPException(status_code=404, detail="Region not found")
@@ -1182,10 +1199,18 @@ def get_region_reads(vcf_path: str, region: str, molecules_path: Optional[str] =
     """The reads of one locus with their bases and motifs, for the read view. Needs the read table that
     TandemTwister >= 0.8.1 writes with ``-rs true``; ``available`` / ``has_sequences`` say what is missing."""
     path = _somatic_files(vcf_path, molecules_path=molecules_path)["molecules"]
-    with pysam.VariantFile(vcf_path) as v:
+    with open_vcf(vcf_path) as v:
         rec = fetch_record(v, region)
         if rec is None:
             raise HTTPException(status_code=404, detail="Region not found")
+        if isinstance(rec, callers.TrgtRecord):
+            bam = callers.spanning_bam(vcf_path)
+            if not bam:
+                return {"available": False, "has_sequences": False, "motifs": [], "groups": []}
+            try:
+                return {"available": True, **callers.trgt_reads(bam, rec, max(1, min(per_group, 1000)))}
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"Could not read the reads of TRGT: {e}")
         chrom, start0, end = tr_interval(rec)
         region_id = rec.id or f"{chrom}:{start0}-{end}"
         alleles = list(rec.samples[0].alleles or ()) if len(rec.samples) else []
@@ -1215,7 +1240,7 @@ async def get_vcf_statistics(vcf_path: str):
         if not Path(vcf_path).exists():
             raise HTTPException(status_code=404, detail="VCF file not found")
         
-        vcf = pysam.VariantFile(vcf_path)
+        vcf = open_vcf(vcf_path)
         
         # Collect statistics
         total_regions = 0
@@ -1402,7 +1427,7 @@ def process_vcf_file_for_loading(args):
     try:
         file_path = Path(file_path_str)
         # Open VCF to extract sample name from header
-        vcf = pysam.VariantFile(str(file_path))
+        vcf = open_vcf(str(file_path))
         samples = list(vcf.header.samples)
         vcf.close()
         
@@ -1465,7 +1490,7 @@ def extract_regions_from_vcf_file(args):
     vcf_file_path = args
     try:
         regions = set()
-        vcf = pysam.VariantFile(str(vcf_file_path))
+        vcf = open_vcf(str(vcf_file_path))
         for rec in vcf.fetch():
             region_str = f"{rec.chrom}:{rec.pos}-{rec.stop}"
             regions.add(region_str)
@@ -1547,7 +1572,7 @@ def get_sample_id_only(args):
     try:
         vcf_file = Path(vcf_file_path)
         # Extract sample name from VCF header
-        vcf = pysam.VariantFile(str(vcf_file))
+        vcf = open_vcf(str(vcf_file))
         samples = list(vcf.header.samples)
         
         # Check if region exists (quick check without full parsing)
@@ -1606,7 +1631,7 @@ def process_single_vcf_file(args):
     try:
         vcf_file = Path(vcf_file_path)
         # Extract sample name from VCF header
-        vcf = pysam.VariantFile(str(vcf_file))
+        vcf = open_vcf(str(vcf_file))
         samples = list(vcf.header.samples)
         vcf.close()
         
@@ -1624,7 +1649,7 @@ def process_single_vcf_file(args):
             record = parse_record_assembly(str(vcf_file), region_str)
         else:
             record = None
-            with pysam.VariantFile(str(vcf_file)) as vcf_check:
+            with open_vcf(str(vcf_file)) as vcf_check:
                 rec_check = fetch_record(vcf_check, region_str)
                 ploidy = len(genotype(rec_check.samples[0])[0]) if rec_check is not None else 0
             if ploidy == 1:
@@ -1653,7 +1678,7 @@ def get_sample_names_from_one_file(folder_path: str):
         
         # Just read the first file to get sample names
         first_file = vcf_files[0]
-        vcf = pysam.VariantFile(str(first_file))
+        vcf = open_vcf(str(first_file))
         samples = list(vcf.header.samples)
         vcf.close()
         
@@ -1665,7 +1690,7 @@ def get_sample_names_from_one_file(folder_path: str):
         sample_to_file = {}
         for vcf_file in vcf_files:
             try:
-                vcf = pysam.VariantFile(str(vcf_file))
+                vcf = open_vcf(str(vcf_file))
                 file_samples = list(vcf.header.samples)
                 vcf.close()
                 
@@ -1685,7 +1710,7 @@ def get_sample_name_from_file(vcf_file_path: str):
     """Helper to get sample name from a single VCF file header (for parallel processing)"""
     try:
         vcf_file = Path(vcf_file_path)
-        vcf = pysam.VariantFile(str(vcf_file))
+        vcf = open_vcf(str(vcf_file))
         samples = list(vcf.header.samples)
         vcf.close()
         
@@ -1775,7 +1800,7 @@ _coverage_cache: Dict[tuple, Dict[str, Any]] = {}
 def _intervals_by_chrom(vcf_file: str) -> Dict[str, List[tuple]]:
     """chrom -> sorted [(start, end, id)] repeat intervals (BED) of one VCF."""
     out: Dict[str, List[tuple]] = {}
-    with pysam.VariantFile(vcf_file) as v:
+    with open_vcf(vcf_file) as v:
         for rec in v.fetch():
             c, s, e = tr_interval(rec)
             out.setdefault(_norm_chrom(c), []).append((s, e, rec.id or f"{c}:{s}-{e}"))
@@ -1831,18 +1856,18 @@ def _population_coverage(folder_path: str, vcf_path: str) -> Dict[str, Any]:
         m = parse_region(item["region"])
         entry = match_catalog(*m) if m else None
         item["gene"] = entry.get("gene") if entry else None
-    with pysam.VariantFile(files[0]) as v:
-        pop_version = tt_version(v.header)
-    with pysam.VariantFile(vcf_path) as v:
-        sample_version = tt_version(v.header)
+    with open_vcf(files[0]) as v:
+        pop_version = callers.caller_label(v.header)
+    with open_vcf(vcf_path) as v:
+        sample_version = callers.caller_label(v.header)
     pop_chroms = sorted(pop.keys(), key=lambda c: (len(c), c))
     out = {
         "population_files": len(files),
         "population_loci": sum(len(v) for v in pop.values()),
         "population_chromosomes": pop_chroms,
-        "population_tt_version": pop_version,
+        "population_caller": pop_version,
         "sample_loci": n_sample,
-        "sample_tt_version": sample_version,
+        "sample_caller": sample_version,
         "shared_count": len(shared),
         "near_miss_count": near_miss, "near_miss_bp": NEAR_BP,
         "nearest_gap_bp": nearest if not shared else None,
@@ -1899,7 +1924,7 @@ def get_population_region_samples(region_str: str, folder_path: str, sample_name
             vcf_files = list(folder.glob("*.vcf.gz")) + list(folder.glob("*.vcf"))
             for vcf_file in vcf_files:
                 try:
-                    vcf = pysam.VariantFile(str(vcf_file))
+                    vcf = open_vcf(str(vcf_file))
                     samples = list(vcf.header.samples)
                     vcf.close()
                     
@@ -1996,7 +2021,7 @@ def _scan_file_catalog(args):
     out = {}
     try:
         catalog = [e for e in load_pathogenic_catalog() if only_ids is None or e['id'] in only_ids]
-        with pysam.VariantFile(vcf_file) as vcf:
+        with open_vcf(vcf_file) as vcf:
             header_name = _sample_name(list(vcf.header.samples), Path(vcf_file))
             contigs = set(vcf.header.contigs)
             regions = []
@@ -2028,7 +2053,7 @@ def _scan_file_catalog(args):
 def _vcf_mode(vcf_file: str) -> str:
     """'cohort-assembly' for haploid VCFs, else 'cohort-read' (first called record decides)."""
     try:
-        with pysam.VariantFile(vcf_file) as v:
+        with open_vcf(vcf_file) as v:
             for rec in v.fetch():
                 gt = rec.samples[0].get('GT') if rec.samples else None
                 if gt:
@@ -2456,6 +2481,25 @@ def match_catalog(chrom: str, start1: int, end1: int,
     return best
 
 
+def _range_warnings(entry, alleles, record):
+    """The confidence interval of each allele in the units of the disease motif, and a warning if its ends are in two categories."""
+    out = []
+    several = len(alleles) > 1
+    for i, a in enumerate(alleles):
+        r = (record.get('copy_ranges') or [])[i:i + 1]
+        cn = to_number(record.get(f'CN_H{i + 1}'))
+        if not r or r[0] is None or a.get('units') is None or cn is None or a['units'] != cn:
+            continue
+        low, high = r[0]
+        first, last = (classify_units(entry, n) for n in (low, high))
+        text = None
+        if low != high and first != last:
+            text = (f"{f'allele {i + 1}' if several else 'the allele'} has {low} to {high} units (confidence interval), from "
+                    f"{first.replace('_', ' ')} to {last.replace('_', ' ')}: confirm its size with another method")
+        out.append((a, ([low, high], text)))
+    return out
+
+
 def interpret_record(record: Dict[str, Any], entry: Optional[Dict[str, Any]] = None,
                      population: str = "all", meth_baseline: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
     """Interpretation of a parsed record (reads or assembly) at its catalog locus, or None."""
@@ -2476,6 +2520,22 @@ def interpret_record(record: Dict[str, Any], entry: Optional[Dict[str, Any]] = N
     result = interpret_genotype(entry, alleles, hemizygous=bool(record.get('hemizygous')),
                                 sex=record.get('sample_sex'), depths=depths,
                                 filters=record.get('filter'), tr_motifs=record.get('motifs'))
+    if record.get('sequences') == 'motifs':
+        result['warnings'].append(f"{record.get('caller') or 'The caller'} gives only the order of the motifs: interruptions "
+                                  "and other motifs in the repeat may be missing")
+    if record.get('sequences') == 'counts':
+        result['warnings'].append(f"{record.get('caller') or 'The caller'} counts the copies of one motif: interruptions and "
+                                  "other motifs in the repeat are not in the file")
+        for a in result['alleles']:         # not seen, so not "none"
+            a.update({k: None for k in ('purity', 'n_interruptions', 'longest_pure', 'pure_units') if k in a})
+        for a, text in _range_warnings(entry, result["alleles"], record):
+            a['units_range'] = text[0]
+            if text[1]:
+                result['warnings'].append(text[1])
+    result['warnings'].extend(record.get('notes') or [])
+    if record.get('sequences') == 'length':
+        result['warnings'].append(f"{record.get('caller') or 'The caller'} gives only the length of the alleles: "
+                                  "the repeat units cannot be counted")
     result['catalog'] = _catalog_response(entry)
     # Allele structure, read support and methylation for reports
     meth = record.get('methylation') or []
@@ -2497,7 +2557,7 @@ def interpret_record(record: Dict[str, Any], entry: Optional[Dict[str, Any]] = N
     if bg:
         for a, seq in zip(result['alleles'], seqs):
             a['background'] = (refbg.place_allele(seq, entry.get('id'), population, ref_seq=record.get('ref_allele'),
-                                                   known=entry.get('interruptions_known')) if seq else None)
+                                                   known=entry.get('interruptions_known')) if seq and a.get('units') is not None else None)
         info = refbg.source_info()
         result['background'] = {
             "source": refbg.SOURCE, "name": info.get("name"), "license": info.get("license"),

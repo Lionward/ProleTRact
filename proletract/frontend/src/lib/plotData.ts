@@ -27,8 +27,8 @@ export interface PlotRecord {
   alt_allele1: string;
   alt_allele2: string;
   gt: string;
-  supported_reads_h1: number;
-  supported_reads_h2: number;
+  supported_reads_h1: number | null;
+  supported_reads_h2: number | null;
   id: string;
 }
 

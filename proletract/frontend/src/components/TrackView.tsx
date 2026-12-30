@@ -58,6 +58,7 @@ export const buildTrack = (
 const describe = (t: Track, motifs: string[]): string => {
   if (t.state === 'nocall') return `${t.label}: ${t.message ?? 'no call'}`;
   if (t.state === 'deleted') return `${t.label}: repeat deleted`;
+  if (t.parts.some(p => p.type === 'unknown')) return `${t.label}: ${t.length} bp, bases not in the VCF`;
   const n = t.parts.filter(p => p.type === 'interruption').length;
   return `${t.label}: ${t.length} bp, ${t.copies} motif copies of ${motifs.map(m => shortMotif(m)).join(', ')}, ${n} interruption${n === 1 ? '' : 's'}`;
 };
@@ -231,6 +232,8 @@ const TrackView: React.FC<Props> = ({
         } else if (p.type === 'anchor') {
           if (t.sequence[p.start] === ' ') continue;
           ctx.fillStyle = 'transparent'; text = muted;
+        } else if (p.type === 'unknown') {
+          ctx.fillStyle = muted; ctx.globalAlpha = 0.35;
         } else {
           ctx.fillStyle = color;
           if (p.type === 'partial') { ctx.globalAlpha = 0.45; text = ink; }
@@ -240,7 +243,7 @@ const TrackView: React.FC<Props> = ({
         if (w > 8 && ctx.roundRect) ctx.roundRect(x, y, bw, h, t.thin ? 2 : 3); else ctx.rect(x, y, bw, h);
         ctx.fill();
         ctx.globalAlpha = 1;
-        if (letters) {
+        if (letters && p.type !== 'unknown') {
           ctx.fillStyle = text;
           ctx.font = `${p.type === 'interruption' ? 600 : 500} ${letterSize}px ${mono}`;
           for (let b = Math.max(p.start, firstBase); b <= Math.min(p.end, lastBase); b++) {
@@ -349,6 +352,8 @@ const TrackView: React.FC<Props> = ({
     const text = seq.length > 40 ? `${seq.slice(0, 40)}…` : seq;
     const where = from === to ? `base ${from}` : `bases ${from.toLocaleString('en-US')}–${to.toLocaleString('en-US')}`;
     if (p.type === 'anchor' && !text.trim()) return <><strong>{t.label}</strong> · the read ends inside the repeat</>;
+    if (p.type === 'unknown') return <><strong>{t.label}</strong> · {t.length.toLocaleString('en-US')} bp, the bases are not in the VCF</>;
+    if (p.type === 'anchor' && text === 'N') return <><strong>{t.label}</strong> · the base before the repeat, not in the VCF</>;
     if (p.type === 'anchor') return <><strong>{t.label}</strong> · anchor base <code>{text}</code>, the reference base before the repeat</>;
     const motif = p.motifId !== undefined ? shortMotif(motifs[p.motifId]) : '';
     return (
@@ -392,6 +397,7 @@ const TrackView: React.FC<Props> = ({
           )}
           {has('interruption') && <span title="Bases that match no motif of this locus"><i className="at-interruption" />Interruption</span>}
           {has('partial') && <span title="Incomplete motif copy at the end of the repeat"><i className="at-partial" />Partial copy</span>}
+          {has('unknown') && <span title="The caller gives the length of these alleles, not their bases"><i className="at-unknown" />Bases not in the VCF</span>}
           {guide && <span title="Threshold length for a repeat of the disease motif only"><i className="at-guide-key" />{guide.label}{guide.bp > repeatLength ? ' (longer than shown)' : ''}</span>}
         </div>
         {controls}

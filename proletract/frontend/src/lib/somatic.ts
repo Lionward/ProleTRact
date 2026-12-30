@@ -81,6 +81,8 @@ export interface SomaticStatus {
   files: { somatic: string | null; error_model: string | null; molecules: string | null };
   run: SomaticRun;
   tt_version: string | null;
+  caller?: string | null;
+  has_reads?: boolean; // reads with their bases: table of TandemTwister or BAM file of TRGT
   has_somatic: boolean;
   has_molecules: boolean;
   has_error_model: boolean;

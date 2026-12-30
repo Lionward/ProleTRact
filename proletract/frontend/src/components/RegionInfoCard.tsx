@@ -22,7 +22,7 @@ interface RegionInfoCardProps {
   detail?: React.ReactNode;
   badges?: React.ReactNode;
   /** Headline allele sizes, e.g. { label: 'Allele 1', value: 30, category: 'normal' }. */
-  sizes?: Array<{ label: string; value: React.ReactNode; category?: string; title?: string }>;
+  sizes?: Array<{ label: string; value: React.ReactNode; category?: string; title?: string; range?: string | null }>;
 }
 
 const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
@@ -138,7 +138,7 @@ const RegionInfoCard: React.FC<RegionInfoCardProps> = ({
                   style={{ background: CATEGORY_COLOR[z.category] || '#94A3B8' }} />}
                 {z.label}
               </dt>
-              <dd>{z.value}</dd>
+              <dd>{z.value}{z.range && <span className="locus-header-range" title="Confidence interval of the copy number, from the VCF">{z.range}</span>}</dd>
             </div>
           ))}
         </dl>

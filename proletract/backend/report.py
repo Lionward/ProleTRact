@@ -12,17 +12,17 @@ from typing import Any, Dict, List, Optional
 
 CATEGORY_COLOR = {
     "normal": "#10B981", "intermediate": "#F59E0B", "premutation": "#F97316", "reduced_penetrance": "#F97316",
-    "pathogenic": "#EF4444", "indeterminate": "#94A3B8", "unknown": "#64748B", "no_call": "#64748B",
+    "pathogenic": "#EF4444", "indeterminate": "#94A3B8", "unknown": "#64748B", "not_classified": "#64748B", "no_call": "#64748B",
 }
 CATEGORY_LABEL = {
     "normal": "Normal", "intermediate": "Intermediate", "premutation": "Premutation",
     "reduced_penetrance": "Reduced penetrance", "pathogenic": "Pathogenic range", "indeterminate": "Between ranges",
-    "unknown": "No published range", "no_call": "No call",
+    "unknown": "No published range", "not_classified": "Not classified", "no_call": "No call",
 }
 VERDICT_LABEL = {
     "pathogenic_range": "Pathogenic range", "pathogenic_range_single_allele": "Pathogenic allele (one haplotype)",
     "carrier": "Carrier", "premutation": "Premutation", "intermediate": "Intermediate",
-    "indeterminate": "Between ranges", "normal": "Normal", "no_call": "No call", "unknown": "No published range",
+    "indeterminate": "Between ranges", "normal": "Normal", "no_call": "No call", "unknown": "No published range", "not_classified": "Not classified",
     "not_genotyped": "Not in VCF",
 }
 VERDICT_COLOR = {**{k: CATEGORY_COLOR.get(k, "#64748B") for k in VERDICT_LABEL},
@@ -110,7 +110,7 @@ def _gauge(row: Dict[str, Any], width: int = 520) -> str:
 def report_meta(vcf_path: str, sample: Optional[str], header: Dict[str, Any], catalog: Dict[str, Any],
                 background: Dict[str, Any], population: str, version: str) -> Dict[str, Any]:
     return {
-        "sample": sample, "vcf_file": vcf_path.rsplit("/", 1)[-1], "tt_version": header.get("tt_version"),
+        "sample": sample, "vcf_file": vcf_path.rsplit("/", 1)[-1], "tt_version": header.get("tt_version"), "caller": header.get("caller"),
         "sample_sex": header.get("sample_sex"), "command": header.get("command"),
         "catalog": catalog, "background": background, "population": population,
         "proletract_version": version, "generated": _dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -176,6 +176,7 @@ def build_html(overview: Dict[str, Any], meta: Dict[str, Any]) -> str:
     bg = meta.get("background") or {}
     n_path = counts.get("pathogenic_range", 0) + counts.get("pathogenic_range_single_allele", 0)
     headline = (f"<strong class='bad'>{n_path} locus/loci in the pathogenic range</strong>" if n_path
+                else "Not classified: this file has the lengths of the alleles, not their sequences" if counts.get("not_classified")
                 else "No locus in the pathogenic range")
     chips = "".join(f"<span class='chip' style='background:{VERDICT_COLOR.get(v, '#64748B')}'>{_e(VERDICT_LABEL.get(v, v))}: {n}</span> "
                     for v, n in sorted(counts.items(), key=lambda kv: -kv[1]))
@@ -229,7 +230,7 @@ def build_html(overview: Dict[str, Any], meta: Dict[str, Any]) -> str:
 <div class="muted">Sample <strong>{_e(meta.get('sample'))}</strong> · generated {_e(meta.get('generated'))} by ProleTRact {_e(meta.get('proletract_version'))}</div>
 <div class="meta">
   <div><b>VCF</b> {_e(meta.get('vcf_file'))}</div>
-  <div><b>Caller</b> TandemTwister {_e(meta.get('tt_version') or 'version unknown')}</div>
+  <div><b>Caller</b> {_e(meta.get('caller') or 'unknown')}</div>
   <div><b>Sex</b> {_e(sex)}</div>
   <div><b>Catalog</b> {_e(cat.get('source') or 'catalog')} {_e(cat.get('source_version') or '')}</div>
   <div><b>Reference population</b> {_e(bg.get('name') or '—')} ({_e(meta.get('population'))})</div>
@@ -256,7 +257,7 @@ Population percentiles: {_e(bg.get('name') or 'gnomAD STR')}, {_e(bg.get('n_geno
 TSV_COLUMNS = ["sample", "gene", "catalog_id", "disease", "inheritance", "region", "verdict", "allele",
                "units", "pure_units", "category", "distance_to_threshold", "disease_motif", "structure",
                "reads", "mean_5mC", "gnomad_percentile", "gnomad_rarity", "pathogenic_min", "pathogenic_max",
-               "warnings", "tt_version", "catalog_version"]
+               "warnings", "tt_version", "catalog_version", "caller"]
 
 
 def build_tsv(overview: Dict[str, Any], meta: Dict[str, Any]) -> str:
@@ -275,6 +276,6 @@ def build_tsv(overview: Dict[str, Any], meta: Dict[str, Any]) -> str:
                     a.get("depth"), m.get("mean_5mC"), b.get("percentile"),
                     ("beyond_short_read" if b.get("beyond_short_read") else b.get("rarity")) if b else None,
                     rr.get("pathogenic_min"), rr.get("pathogenic_max"), "; ".join(r.get("warnings") or []),
-                    meta.get("tt_version"), (meta.get("catalog") or {}).get("source_version")]
+                    meta.get("tt_version"), (meta.get("catalog") or {}).get("source_version"), meta.get("caller")]
             lines.append("\t".join(clean(v) for v in vals))
     return "\n".join(lines) + "\n"

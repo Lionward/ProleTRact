@@ -30,7 +30,7 @@ SUB_BANDS: Dict[str, List[Tuple[str, int, int]]] = {
     "AFF2": [("premutation", 61, 199)],
 }
 
-CATEGORY_ORDER = ["no_call", "unknown", "normal", "indeterminate", "intermediate",
+CATEGORY_ORDER = ["no_call", "not_classified", "unknown", "normal", "indeterminate", "intermediate",
                   "premutation", "reduced_penetrance", "pathogenic"]
 
 LOW_DEPTH = 8  # reads; calls supported by fewer reads are flagged
@@ -342,6 +342,8 @@ def analyze_allele(seq: Optional[str], entry: Dict[str, Any], skip_anchor: bool 
     if seq is None:
         return {"category": "no_call", "units": None}
     s = seq[1:] if skip_anchor and len(seq) > 0 else seq
+    if s and not s.strip("Nn"):     # callers that give only a length: its motifs are not known, so no category
+        return {"category": "not_classified", "units": None, "length_bp": len(s), "motif_counts": {}}
     pathogenic = _motifs(entry, "pathogenic_motifs")
     benign = _motifs(entry, "benign_motifs")
     per_motif = {}
@@ -412,6 +414,8 @@ def genotype_verdict(inh: List[str], cats: List[str], single: bool = False,
     n_called = sum(c != "no_call" for c in cats)
     if n_called == 0:
         return "no_call"
+    if "not_classified" in cats:        # the other allele can be an empty one
+        return "not_classified"
     if all(c == "unknown" for c in cats if c != "no_call"):
         return "unknown"
     if n_exp:
@@ -466,10 +470,10 @@ def interpret_genotype(entry: Dict[str, Any], alleles: List[Optional[str]], *,
             break
     if n_called < len(alleles) and n_called > 0:
         warnings.append("one allele not called")
-    if tr_motifs and not any(same_motif(t, m) for t in tr_motifs
+    if tr_motifs and any(m.strip("Nn") for m in tr_motifs) and not any(same_motif(t, m) for t in tr_motifs
                              for m in _motifs(entry, "pathogenic_motifs") + _motifs(entry, "benign_motifs")
                              + _motifs(entry, "reference_motifs")):
-        warnings.append("TandemTwister motif differs from the catalog motif; counts are from the sequence")
+        warnings.append("the motif in the VCF differs from the catalog motif; counts are from the sequence")
     if any(r.get("variant_unit") and r.get("units") for r in res):
         warnings.append("pathogenic frameshift unit found in the repeat; confirm with a validated assay")
     if hemizygous:
@@ -501,6 +505,7 @@ VERDICT_TEXT = {
     "normal": "all alleles in the normal range",
     "no_call": "no call",
     "unknown": "no published size ranges",
+    "not_classified": "not classified, the file has no allele sequences",
 }
 
 

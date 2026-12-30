@@ -15,7 +15,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'welcome',
     title: 'Welcome to ProleTRact',
-    content: 'ProleTRact shows the tandem repeats that TandemTwister genotyped: one sample, or a whole cohort. This tour takes a minute.',
+    content: 'ProleTRact shows the tandem repeats of a VCF from TandemTwister, TRGT, LongTR or another genotyper: one sample, or a whole cohort. This tour takes a minute.',
   },
   {
     id: 'load',

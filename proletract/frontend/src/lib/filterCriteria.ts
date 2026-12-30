@@ -22,7 +22,7 @@ export const FINDING_VERDICTS = [
 /** Verdicts offered in the filter drawer, in clinical order. */
 export const VERDICT_CHOICES = [
   'pathogenic_range', 'pathogenic_range_single_allele', 'carrier', 'premutation',
-  'intermediate', 'indeterminate', 'normal', 'unknown', 'no_call',
+  'intermediate', 'indeterminate', 'normal', 'not_classified', 'unknown', 'no_call',
 ];
 
 export const hasCriteria = (c: FilterCriteria | null | undefined): boolean =>

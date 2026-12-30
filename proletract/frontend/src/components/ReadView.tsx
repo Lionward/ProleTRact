@@ -49,6 +49,23 @@ const ReadView: React.FC<Props> = ({ record, region, vcfPath, interpretation, ac
   if (!active) return null;
   if (error) return <div className="error-message">The reads could not be loaded: {error}</div>;
   if (!data) return <div className="loading-message">Loading the reads…</div>;
+  if (!data.has_sequences && record.caller?.startsWith('TRGT')) {
+    return (
+      <section className="card read-help">
+        <h3 className="card-title">See the reads behind each allele</h3>
+        <p>TRGT writes them to <code>&lt;output&gt;.spanning.bam</code>. Put this file next to the VCF, with the same name before the ending.</p>
+        <p className="muted">It is not written with <code>--disable-bam-output</code>.</p>
+      </section>
+    );
+  }
+  if (!data.has_sequences && record.caller && !record.caller.startsWith('TandemTwister')) {
+    return (
+      <section className="card read-help">
+        <h3 className="card-title">No reads for this file</h3>
+        <p>The read view works with files of TandemTwister and TRGT. {record.caller.split(' ')[0]} writes no reads that ProleTRact can show.</p>
+      </section>
+    );
+  }
   if (!data.has_sequences) {
     return (
       <section className="card read-help">

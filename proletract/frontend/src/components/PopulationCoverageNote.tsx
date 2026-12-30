@@ -51,16 +51,16 @@ const PopulationCoverageNote: React.FC<Props> = ({ folder, vcfPath, region, onRe
               The two VCFs may use different coordinates (0- vs 1-based, or a TandemTwister version before v0.4.0).
             </p>
           )}
-          {coverage.population_tt_version && coverage.sample_tt_version
-            && coverage.population_tt_version !== coverage.sample_tt_version && (
+          {coverage.population_caller && coverage.sample_caller
+            && coverage.population_caller !== coverage.sample_caller && (
             <p className="pop-coverage-warn">
-              Different TandemTwister versions: population {coverage.population_tt_version}, sample {coverage.sample_tt_version}.
+              Different genotypers or versions: population {coverage.population_caller}, sample {coverage.sample_caller}.
               Loci are matched by repeat interval, but catalogs may differ between versions.
             </p>
           )}
           {coverage.shared_count === 0 ? (
             <p className="muted">
-              Load a population genotyped on the same catalog as this sample (the same TandemTwister region BED)
+              Load a population genotyped on the same catalog as this sample (the same region file)
               to compare alleles. The gnomAD reference background above still applies at catalog loci.
             </p>
           ) : (

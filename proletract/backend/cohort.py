@@ -148,7 +148,7 @@ def _hist(units: Iterable[int]) -> List[List[int]]:
 
 
 def _rank(cat: Optional[str]) -> int:
-    order = ["no_call", "unknown", "normal", "indeterminate"] + CARRIER_CATEGORIES
+    order = ["no_call", "not_classified", "unknown", "normal", "indeterminate"] + CARRIER_CATEGORIES
     return order.index(cat) if cat in order else 0
 
 
@@ -229,13 +229,15 @@ def locus_stats(samples: List[Dict[str, Any]], entry: Optional[Dict[str, Any]] =
     verdicts = Counter(s["verdict"] or "no_call" for s in samples)
 
     # interruptions: share of called alleles with >= 1, and the common interruption sequences
-    interrupted = [a for _, a in called if (a.get("n_interruptions") or 0) > 0]
+    # callers that write only copy numbers do not see interruptions
+    seen = [a for _, a in called if "n_interruptions" not in a or a["n_interruptions"] is not None]
+    interrupted = [a for a in seen if (a.get("n_interruptions") or 0) > 0]
     seqs = Counter(i.get("sequence") for _, a in called for i in (a.get("interruptions") or []) if i.get("sequence"))
     by_cat = {}
     for cat in sorted({a.get("category") for _, a in called}, key=_rank):
-        sub = [a for _, a in called if a.get("category") == cat]
+        sub = [a for a in seen if a.get("category") == cat]
         by_cat[cat] = wilson(sum(1 for a in sub if (a.get("n_interruptions") or 0) > 0), len(sub))
-    interruptions = {"alleles_interrupted": wilson(len(interrupted), len(called)),
+    interruptions = {"alleles_interrupted": wilson(len(interrupted), len(seen)),
                      "by_category": by_cat,
                      "top_sequences": [[q, n] for q, n in seqs.most_common(10)]}
 

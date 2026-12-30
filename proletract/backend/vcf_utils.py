@@ -6,6 +6,11 @@ Kept separate from main.py so they can be unit tested without FastAPI.
 import re
 from typing import Any, List, Optional, Tuple
 
+try:
+    from .callers import caller, caller_label, command_line
+except ImportError:  # running main.py from the backend folder
+    from callers import caller, caller_label, command_line  # type: ignore
+
 _REGION_RE = re.compile(r"^\s*([^:\s]+):([\d,]+)-([\d,]+)\s*$")
 
 
@@ -192,7 +197,9 @@ def sample_cn_max(rec) -> float:
     """Max copy number across the sample's haplotypes (reference CN excluded)."""
     best = 0.0
     try:
-        for c in hap_values(fmt_get(rec.samples[0], "CN")):
+        sample = rec.samples[0]
+        about = getattr(sample, "about_copies", None)    # other callers: the exact number needs the alleles to be cut
+        for c in about() if about else hap_values(fmt_get(sample, "CN")):
             n = to_number(c)
             if n is not None:
                 best = max(best, float(n))
@@ -261,27 +268,22 @@ def filters(rec) -> List[str]:
 
 
 _SEX_RE = re.compile(r"(?:^|\s)(?:-s|--sex)\s+(\S+)")
+_KARYOTYPE_RE = re.compile(r"(?:^|\s)(?:-k|--karyotype)[\s=]+(\S+)")
 
 
 def sample_sex(header) -> Optional[str]:
     """
-    'male' / 'female' parsed from TandemTwister's ##command line (-s/--sex).
+    'male' / 'female' from the command: -s/--sex of TandemTwister, --karyotype of TRGT.
     TandemTwister writes chrX/chrY calls of males as diploid GTs (e.g. 1/1),
     so the viewer needs the sex to show them as hemizygous.
     """
-    try:
-        for rec in header.records:
-            if rec.key == "command" and rec.value:
-                m = _SEX_RE.search(rec.value)
-                if m:
-                    v = m.group(1).lower()
-                    if v in ("1", "male", "m"):
-                        return "male"
-                    if v in ("0", "female", "f"):
-                        return "female"
-    except Exception:
-        pass
-    return None
+    command = command_line(header) or ""
+    if (caller(header) or {}).get("name") not in (None, "TandemTwister", "TRGT"):
+        return None      # -s is the sample name in vamos; LongTR and STRdust write haploid calls where they are told to
+    m = _KARYOTYPE_RE.search(command) if "trgt" in command.lower() else _SEX_RE.search(command)
+    v = m.group(1).lower() if m else None
+    return {"1": "male", "male": "male", "m": "male", "xy": "male",
+            "0": "female", "female": "female", "f": "female", "xx": "female"}.get(v)
 
 
 # GRCh38 pseudo-autosomal regions (1-based, inclusive)
@@ -300,17 +302,6 @@ def is_hemizygous_locus(chrom: str, pos: int, sex: Optional[str]) -> bool:
     return not any(s <= pos <= e for s, e in _PAR_HG38.get(c, []))
 
 
-def command_line(header) -> Optional[str]:
-    """TandemTwister's ##command line (None if missing)."""
-    try:
-        for rec in header.records:
-            if rec.key == "command" and rec.value:
-                return str(rec.value).strip()
-    except Exception:
-        pass
-    return None
-
-
 def is_somatic_run(header) -> bool:
     """True for VCFs of ``tandemtwister somatic`` (v0.6.0+): they hold only the inherited alleles."""
     c = command_line(header) or ""
@@ -320,7 +311,7 @@ def is_somatic_run(header) -> bool:
 def header_info(vcf) -> dict:
     h = vcf.header
     return {"tt_version": tt_version(h), "sample_sex": sample_sex(h), "somatic_run": is_somatic_run(h),
-            "alts_per_haplotype": alts_per_haplotype(h)}
+            "alts_per_haplotype": alts_per_haplotype(h), "caller": caller_label(h)}
 
 
 def model_changes(rec) -> dict:

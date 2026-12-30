@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Icon, { IconName } from './Icon';
 import DataSource from './DataSource';
+import { callerNames } from '../lib/callers';
 import './Sidebar.css';
 import { usePopulationCoverage } from '../lib/populationCoverage';
 
@@ -160,7 +161,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           {mode === 'individual' ? (
             <>
               <DataSource key="vcf" title="VCF file" loaded={vcfPath} kind="file" placeholder="/path/to/file.vcf.gz" browseRequest={browseRequest}
-                hint="From TandemTwister, bgzipped and tabix-indexed." loadLabel="Load VCF" busy={loading} onLoad={onLoadVCF}
+                hint={`From ${callerNames('or')}.`} loadLabel="Load VCF" busy={loading} onLoad={onLoadVCF}
                 detail={totalLoci != null ? `${totalLoci.toLocaleString('en-US')} loci` : undefined} />
               {vcfPath && (
                 <DataSource key="population" title="Population" loaded={publicVcfFolder} kind="folder" placeholder="/path/to/population/folder"

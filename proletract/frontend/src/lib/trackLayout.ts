@@ -110,7 +110,8 @@ export const segmentAt = (segments: Array<{ start: number; end: number }>, pos: 
   return -1;
 };
 
-export type PartType = 'motif' | 'partial' | 'interruption' | 'anchor';
+/** 'unknown': the caller gives only a length, the bases are N */
+export type PartType = 'motif' | 'partial' | 'interruption' | 'anchor' | 'unknown';
 
 export interface TrackPart {
   start: number; // 0-based index in the allele string, inclusive
@@ -147,6 +148,10 @@ export const trackParts = (
       if (start > s.end) return;
     }
     const text = seq.slice(start, s.end + 1);
+    if (/^N+$/.test(text)) {
+      out.push({ start, end: s.end, type: 'unknown' });
+      return;
+    }
     const partialOf = (neighbour: Segment | undefined, fits: (motif: string) => boolean): number | undefined => {
       const motif = neighbour?.motifId !== undefined ? (motifs[neighbour.motifId] || '').toUpperCase() : '';
       return motif.length > text.length && fits(motif) ? neighbour!.motifId : undefined;

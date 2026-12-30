@@ -16,7 +16,7 @@ interface CatRow { catalog_id: string; gene: string; region?: string; a: Array<{
 interface Result {
   a: { files: string[]; samples: string[]; n_loci: number }; b: { files: string[]; samples: string[]; n_loci: number };
   n_shared: number; n_only_a: number; n_only_b: number; n_called_both: number; n_called_only_a: number; n_called_only_b: number;
-  n_identical_sequence: number; n_identical_length: number; n_ploidy_differs: number;
+  n_identical_sequence: number | null; n_identical_length: number; n_ploidy_differs: number;
   length_diff_histogram: Array<[string, number]>; n_explained_by_models?: number; n_discordant: number; discordant: Discordant[];
   catalog: CatRow[]; n_catalog_verdict_differs: number;
 }
@@ -73,7 +73,7 @@ const CompareRuns: React.FC<Props> = ({ vcfPath, onOpenRegion }) => {
       <div className="overview-header">
         <div>
           <h2>Compare runs</h2>
-          <p className="overview-sub">The loaded VCF (A) against another TandemTwister run of the same sample (B): other parameters, another version, or the assembly-based calls (give both haplotype VCFs).</p>
+          <p className="overview-sub">The loaded VCF (A) against another run of the same sample (B): other parameters, another version, or the assembly-based calls (give both haplotype VCFs).</p>
         </div>
       </div>
       <div className="cmp-form">
@@ -111,7 +111,9 @@ const CompareRuns: React.FC<Props> = ({ vcfPath, onOpenRegion }) => {
         <>
           <div className="cmp-tiles">
             <Tile label="loci in both" value={res.n_shared.toLocaleString()} sub={`${res.n_only_a} only in A · ${res.n_only_b} only in B`} />
-            <Tile label="identical sequence" value={pct(res.n_identical_sequence, res.n_called_both)} sub={`${res.n_identical_sequence.toLocaleString()} of ${res.n_called_both.toLocaleString()} called in both`} />
+            {res.n_identical_sequence != null
+              ? <Tile label="identical sequence" value={pct(res.n_identical_sequence, res.n_called_both)} sub={`${res.n_identical_sequence.toLocaleString()} of ${res.n_called_both.toLocaleString()} called in both`} />
+              : <Tile label="identical sequence" value="–" sub="one of the files has no allele sequences" />}
             <Tile label="identical length" value={pct(res.n_identical_length, res.n_called_both)} />
             <Tile label="discordant loci" value={res.n_discordant.toLocaleString()} sub={`${res.n_called_only_a} called only in A · ${res.n_called_only_b} only in B`} />
             {!!res.n_explained_by_models && <Tile label="explained by a model" value={res.n_explained_by_models.toLocaleString()} sub="of the discordant loci: only one run was corrected" />}

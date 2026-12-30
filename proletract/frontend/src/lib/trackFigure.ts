@@ -133,6 +133,7 @@ export const trackFigure = (o: FigureOptions): { svg: string; width: number; hei
       .filter(m => used.has(m.i));
     if (visible.some(p => p.type === 'interruption')) items.push({ label: 'Interruption', mono: false, draw: (x, yy, s) => rect(x, yy, s, s, c.ink, s * 0.2) });
     if (visible.some(p => p.type === 'partial')) items.push({ label: 'Partial copy (pale)', mono: false, draw: (x, yy, s) => rect(x, yy, s, s, c.line, s * 0.2, 0.45) });
+    if (visible.some(p => p.type === 'unknown')) items.push({ label: 'Bases not in the VCF', mono: false, draw: (x, yy, s) => rect(x, yy, s, s, c.line, s * 0.2) });
     if (o.guide) items.push({ label: o.guide.label, mono: false, draw: (x, yy, s) => out.push(`<line x1="${n(x + s / 2)}" x2="${n(x + s / 2)}" y1="${n(yy - 1)}" y2="${n(yy + s + 1)}" stroke="${c.bad}" stroke-width="1.2" stroke-dasharray="3 2"/>`) });
     let x = pad;
     items.forEach(it => {
@@ -202,8 +203,10 @@ export const trackFigure = (o: FigureOptions): { svg: string; width: number; hei
       } else if (p.type === 'anchor') {
         if (t.sequence[p.start] === ' ') continue;
         ink = c.muted;
-      }
-      else {
+      } else if (p.type === 'unknown') {
+        rect(x, yb, Math.max(w - gap, 0.4), barH, c.line, w > 6 ? radius : 0);
+        continue;
+      } else {
         const pale = p.type === 'partial';
         rect(x, yb, Math.max(w - gap, 0.4), barH, o.colors[p.motifId ?? 0] || '#A3A3B0', w > 6 ? radius : 0, pale ? 0.45 : 1);
         if (pale) ink = c.ink;

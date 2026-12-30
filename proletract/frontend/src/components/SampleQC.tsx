@@ -14,7 +14,7 @@ interface Change {
 }
 export interface SampleQCData {
   run: {
-    sample: string | null; tt_version: string | null; command: string | null; sex_given: string | null;
+    sample: string | null; tt_version: string | null; caller?: string | null; command: string | null; sex_given: string | null;
     read_type: string | null; catalog: string | null; reference: string | null; methylation: boolean;
     depth_field: boolean; mode: 'reads' | 'assembly'; subcommand?: string | null;
   };
@@ -93,6 +93,10 @@ const SampleQC: React.FC<Props> = ({ vcfPath, onOpenRegion }) => {
 const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> = ({ d, onOpenRegion }) => {
   const [showCmd, setShowCmd] = useState(false);
   const callRate = d.loci ? d.called / d.loci : 0;
+  const trgt = !!d.run.caller?.startsWith('TRGT');
+  const caller = d.run.caller?.split(' ')[0] || 'TandemTwister';
+  const other = !trgt && caller !== 'TandemTwister';
+  const sexOption = trgt ? '--karyotype' : other ? 'sex' : '-s';
 
   const checks = useMemo(() => {
     const out: Array<{ key: string; title: string; status: Status; value: string; detail: string }> = [];
@@ -112,16 +116,17 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
       });
     } else {
       out.push({ key: 'depth', title: 'Read support', status: 'neutral', value: 'no DP',
-        detail: d.run.mode === 'assembly' ? 'assembly VCFs carry no read depth' : 'the VCF has no DP field' });
+        detail: d.run.mode === 'assembly' ? 'assembly VCFs carry no read depth' : other ? `${caller} writes no reads per allele` : 'the VCF has no DP field' });
     }
     const sc = d.sex_check;
     const sexStatus: Status = sc.status === 'match' ? 'good' : sc.status === 'mismatch' ? 'critical'
       : sc.status === 'unclear' ? 'warning' : 'neutral';
     const sexValue = sc.status === 'match' ? `${sc.inferred}` : sc.status === 'mismatch' ? `${sc.inferred}?`
       : sc.status === 'unclear' ? 'unclear' : sc.status === 'no_sex_given' ? `${sc.inferred}` : 'not testable';
-    const sexDetail = sc.status === 'match' ? `data agree with -s ${sc.given}`
-      : sc.status === 'mismatch' ? `run used -s ${sc.given}; chrX/chrY calls on hemizygous loci may be wrong`
-      : sc.status === 'no_sex_given' ? 'no -s in the command; males are shown as diploid on chrX'
+    const sexDetail = sc.status === 'match' ? `data agree with ${sexOption} ${sc.given}`
+      : sc.status === 'mismatch' ? `run used ${sexOption} ${sc.given}; chrX/chrY calls on hemizygous loci may be wrong`
+      : sc.status === 'no_sex_given' && other ? `inferred from chrX/chrY; ${caller} files do not name the sex`
+      : sc.status === 'no_sex_given' ? `no ${sexOption} in the command; males are shown as diploid on chrX`
       : sc.status === 'unclear' ? 'evidence is weak or disagrees; see the sex check below'
       : `too few chrX/chrY loci in the catalog (${sc.x_nonpar_called} chrX, ${sc.y_nonpar_total} chrY)`;
     out.push({ key: 'sex', title: 'Sex check', status: sexStatus, value: sexValue, detail: sexDetail });
@@ -134,7 +139,7 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
       });
     } else {
       out.push({ key: 'meth', title: 'CpG methylation', status: 'neutral', value: 'not run',
-        detail: 'TandemTwister ≥ v0.4.0 with -meth true adds MF/MC/MR' });
+        detail: caller === 'ATaRVa' ? 'the reads given to ATaRVa had no methylation tags (MM, ML)' : other ? `ProleTRact reads no methylation from ${caller} files` : trgt ? 'the reads given to TRGT had no methylation tags (MM, ML)' : 'TandemTwister ≥ v0.4.0 with -meth true adds MF/MC/MR' });
     }
     if (d.homopolymer && d.homopolymer.called > 0) {
       const h = d.homopolymer;
@@ -146,7 +151,7 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
       });
     }
     return out;
-  }, [d, callRate]);
+  }, [d, callRate, trgt, sexOption]);
 
   const problems = checks.filter(c => c.status === 'critical' || c.status === 'warning');
 
@@ -157,10 +162,10 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
           <h2>Sample QC</h2>
           <div className="qc-run">
             <strong>{d.run.sample || 'sample'}</strong>
-            {d.run.tt_version && <span>TandemTwister {d.run.tt_version}{d.run.subcommand ? ` ${d.run.subcommand}` : ''}</span>}
+            {d.run.caller && <span>{d.run.caller}{d.run.subcommand ? ` ${d.run.subcommand}` : ''}</span>}
             {d.run.read_type && <span>{d.run.read_type} reads</span>}
             {d.run.mode === 'assembly' && <span>assembly</span>}
-            <span>sex: {d.run.sex_given ? `${d.run.sex_given} (-s)` : 'not given'}</span>
+            <span>sex: {d.run.sex_given ? `${d.run.sex_given} (${sexOption})` : 'not given'}</span>
             <span>{fmt(d.loci)} catalog loci</span>
             {d.run.catalog && <span title={d.run.catalog}>catalog {basename(d.run.catalog)}</span>}
             {d.run.command && (
@@ -220,7 +225,7 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
       </section>
 
       <div className="qc-grid">
-        <SexCard sc={d.sex_check} />
+        <SexCard sc={d.sex_check} option={sexOption} caller={caller} />
         {d.methylation && d.methylation.reliable > 0 && (
           <section className="qc-card">
             <h3>Methylation of reliable alleles</h3>
@@ -236,7 +241,7 @@ const QCView: React.FC<{ d: SampleQCData; onOpenRegion?: (r: string) => void }> 
 
       {(d.homopolymer || d.not_spanning || d.models) && (
         <div className="qc-grid">
-          {d.homopolymer && <HomopolymerCard h={d.homopolymer} />}
+          {d.homopolymer && <HomopolymerCard h={d.homopolymer} trgt={trgt} />}
           {d.models && <ModelCard m={d.models} onOpen={onOpenRegion} />}
           {d.not_spanning && <NotSpanningCard ns={d.not_spanning} onOpen={onOpenRegion} />}
         </div>
@@ -429,15 +434,15 @@ const ChangeTable: React.FC<{ title: string; rows: Change[]; onOpen?: (r: string
   </div>
 );
 
-const SexCard: React.FC<{ sc: SampleQCData['sex_check'] }> = ({ sc }) => {
+const SexCard: React.FC<{ sc: SampleQCData['sex_check']; option: string; caller: string }> = ({ sc, option, caller }) => {
   const VOTE_LABEL: Record<string, string> = { chrY: 'chrY loci called', depth: 'chrX / autosome read depth', heterozygosity: 'chrX heterozygosity' };
   return (
     <section className="qc-card">
       <h3>Sex check</h3>
-      <p className="qc-sub">Which sex the reads point to, compared with TandemTwister's -s flag (it decides how chrX/chrY are called).</p>
+      <p className="qc-sub">Which sex the reads point to, {option === 'sex' ? <>from the chrX/chrY calls. {caller} files do not name the sex.</> : <>compared with the {option} option of {caller} (it decides how chrX/chrY are called).</>}</p>
       <table className="qc-sex">
         <tbody>
-          <tr><td>Given to TandemTwister</td><td><strong>{sc.given ?? 'not given'}</strong></td><td /></tr>
+          <tr><td>Given to {caller}</td><td><strong>{sc.given ?? 'not given'}</strong></td><td /></tr>
           <tr>
             <td>{VOTE_LABEL.chrY}</td>
             <td>{sc.y_nonpar_total ? `${sc.y_nonpar_called} of ${sc.y_nonpar_total}` : 'no chrY loci'}</td>
@@ -452,7 +457,7 @@ const SexCard: React.FC<{ sc: SampleQCData['sex_check'] }> = ({ sc }) => {
             <td>{VOTE_LABEL.heterozygosity}</td>
             <td>
               {sc.x_nonpar_called ? `${sc.x_nonpar_het} of ${sc.x_nonpar_called} loci` : 'no chrX loci'}
-              {sc.given === 'male' && <span className="muted"> · not used: -s male makes chrX calls hemizygous</span>}
+              {sc.given === 'male' && <span className="muted"> · not used: {option} male makes chrX calls hemizygous</span>}
             </td>
             <td>{sc.votes.heterozygosity ? <Vote v={sc.votes.heterozygosity} /> : null}</td>
           </tr>
@@ -460,7 +465,7 @@ const SexCard: React.FC<{ sc: SampleQCData['sex_check'] }> = ({ sc }) => {
             <td>Inferred</td>
             <td><strong>{sc.inferred ?? 'not testable'}</strong></td>
             <td>{sc.status === 'match' ? <span className="qc-status good">✓ matches</span>
-              : sc.status === 'mismatch' ? <span className="qc-status critical">✕ differs from -s</span>
+              : sc.status === 'mismatch' ? <span className="qc-status critical">✕ differs from {option}</span>
               : sc.status === 'unclear' ? <span className="qc-status warning">! unclear</span> : null}</td>
           </tr>
         </tbody>
@@ -469,7 +474,7 @@ const SexCard: React.FC<{ sc: SampleQCData['sex_check'] }> = ({ sc }) => {
   );
 };
 
-const HomopolymerCard: React.FC<{ h: NonNullable<SampleQCData['homopolymer']> }> = ({ h }) => {
+const HomopolymerCard: React.FC<{ h: NonNullable<SampleQCData['homopolymer']>; trgt: boolean }> = ({ h, trgt }) => {
   const max = Math.max(1, ...h.delta_histogram.map(b => b.n));
   return (
     <section className="qc-card">
@@ -478,7 +483,7 @@ const HomopolymerCard: React.FC<{ h: NonNullable<SampleQCData['homopolymer']> }>
         {fmt(h.called)} of {fmt(h.loci)} called · {fmt(h.het)} heterozygous ({pct(h.het, h.called)}).
         {h.with_hpm > 0
           ? <> {fmt(h.with_hpm)} genotyped with the homopolymer model (HPM): the posterior ranks the calls but is too high as a probability. Some loci have all ONT reads off by the same 1 bp, and without phasing the model calls too many heterozygotes.</>
-          : <> No HPM field: the homopolymer model (-hpm, TandemTwister ≥ v0.5.0, default for ONT/CLR) was not used.</>}
+          : !trgt && <> No HPM field: the homopolymer model (-hpm, TandemTwister ≥ v0.5.0, default for ONT/CLR) was not used.</>}
       </p>
       {h.with_hpm > 0 && (
         <>

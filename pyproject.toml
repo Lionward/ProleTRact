@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "proletract"
 dynamic = ["version"]
-description = "ProleTRact - interpretation and visualization of TandemTwister tandem-repeat VCFs"
+description = "ProleTRact - interpretation and visualization of tandem-repeat VCFs from TandemTwister, TRGT, LongTR, STRdust, ATaRVa, STRkit, TREAT, vamos, Straglr, inquiSTR, HipSTR, ExpansionHunter and GangSTR"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "LicenseRef-BSD-3-Clause-Non-Commercial"
 license-files = ["LICENSE"]
 authors = [{ name = "Lion Ward Al Raei" }]
-keywords = ["tandem repeat", "VCF", "visualization", "bioinformatics", "genomics", "TandemTwister", "STR", "VNTR"]
+keywords = ["tandem repeat", "VCF", "visualization", "bioinformatics", "genomics", "TandemTwister", "TRGT", "LongTR", "STRdust", "ATaRVa", "STRkit", "TREAT", "vamos", "Straglr", "inquiSTR", "HipSTR", "ExpansionHunter", "GangSTR", "STR", "VNTR"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",

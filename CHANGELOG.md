@@ -2,6 +2,22 @@
 
 All notable changes to ProleTRact are documented in this file.
 
+## [2.3.0] - 2026-12-30
+
+Release notes: [release-notes/v2.3.0.md](release-notes/v2.3.0.md)
+
+### Added
+- **TRGT**: ProleTRact opens the VCF files of TRGT (1.0 or newer), one sample or a cohort. Interpretation, allele tracks, methylation, Sample QC, reports, export and Compare Runs work as with TandemTwister, so two genotypers can be compared at the same loci. Files without an index are sorted into ProleTRact's cache folder; the files themselves are not changed.
+- **LongTR, STRdust, ATaRVa, STRkit, TREAT, vamos, Straglr and inquiSTR** (`call --vcf`): their VCF files open as these tools write them. ProleTRact says on each locus page what a file does not contain:
+  - LongTR, STRdust, ATaRVa, STRkit and TREAT (`assembly`) give the bases of each allele, ATaRVa also the methylation. ProleTRact finds the motif copies, and for STRdust also the motif where the file names none.
+  - vamos gives only the order of the motifs; the bases are put together from them.
+  - Straglr, inquiSTR and TREAT (`reads`) give only lengths. Disease loci are "Not classified": the length alone does not say which motif an allele has.
+- **Short reads: HipSTR, ExpansionHunter and GangSTR**. HipSTR gives the bases of each allele. ExpansionHunter and GangSTR give copy numbers with a confidence interval: the locus page shows the range, and warns if it covers two disease categories or if no read crosses the repeat, because the allele can then be much longer.
+- **Supported tools** on the welcome page and the features page, with what each file contains.
+- **Files of other tools** are refused with a message that names the supported ones. Before, they were read as if TandemTwister had written them.
+- **Read view for TRGT**: from the `.spanning.bam` file next to the VCF.
+- The locus page, Sample QC and the report name the genotyper and its version. The TSV report has a new last column, `caller`.
+
 ## [2.2.0] - 2026-12-29
 
 Release notes: [release-notes/v2.2.0.md](release-notes/v2.2.0.md)

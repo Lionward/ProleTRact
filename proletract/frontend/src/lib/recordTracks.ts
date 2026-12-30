@@ -35,7 +35,7 @@ export const recordTracks = (record: TRRecord, interpretation?: Interpretation |
     out.push(buildTrack({
       key: `h${hap}`, label,
       cn: hap === 1 ? record.CN_H1 : record.CN_H2,
-      reads: hap === 1 ? record.supported_reads_h1 : record.supported_reads_h2,
+      reads: (hap === 1 ? record.supported_reads_h1 : record.supported_reads_h2) ?? undefined,
       readsOfLocus: !!record.dp_combined,
       methylation: record.methylation?.[hap - 1] ?? null,
       interp: interpretation?.alleles?.[single ? 0 : hap - 1] ?? null,

@@ -6,9 +6,9 @@ export interface PopulationCoverage {
   population_files: number;
   population_loci: number;
   population_chromosomes: string[];
-  population_tt_version: string | null;
+  population_caller: string | null;
   sample_loci: number;
-  sample_tt_version: string | null;
+  sample_caller: string | null;
   shared_count: number;
   shared: Array<{ region: string; population_region: string; gene: string | null }>;
   near_miss_count?: number;

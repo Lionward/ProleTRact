@@ -7,7 +7,7 @@ import MethylationPanel from './MethylationPanel';
 import AnnotationPanel from './AnnotationPanel';
 import RegionInfoCard from './RegionInfoCard';
 import { changedRuns, mergedFrom } from '../lib/modelChanges';
-import { TRRecord, isLowQual } from '../lib/trRecord';
+import { TRRecord, copyRange, isLowQual } from '../lib/trRecord';
 import { Interpretation, VERDICT_COLOR, VERDICT_LABEL } from '../lib/interpretation';
 
 import { API_BASE } from '../lib/api';
@@ -192,7 +192,7 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
           {record.tr_start !== undefined && record.tr_end !== undefined && (
             <span title="Repeat interval without the anchor base (1-based, inclusive)">repeat {record.chr}:{record.tr_start}-{record.tr_end} · </span>
           )}
-          {record.tt_version && <>TandemTwister {record.tt_version}</>}
+          {record.caller}
         </>}
         sizes={headlineSizes(record, interpretation, panelProps.alleleLabels)}
         badges={<>
@@ -223,7 +223,7 @@ const RegionVisualization: React.FC<RegionVisualizationProps> = ({
           )}
           {!!record.not_spanning && (
             <span className="deleted-badge" style={{ background: '#B45309' }}
-              title={`${record.not_spanning} read${record.not_spanning > 1 ? 's' : ''} end inside the repeat and were not used: an allele may be longer than reported (common for large expansions).`}>
+              title={`${record.not_spanning} read${record.not_spanning > 1 ? 's' : ''} end inside the repeat${record.caller?.startsWith('TRGT') ? '' : ' and were not used'}: an allele may be longer than reported (common for large expansions).`}>
               {record.not_spanning} {record.not_spanning === 1 ? 'read ends' : 'reads end'} in repeat
             </span>
           )}
@@ -320,10 +320,19 @@ const SizeCard: React.FC<{ record: TRRecord; interpretation: Interpretation; lab
 const headlineSizes = (record: TRRecord, it: Interpretation | null, labels: string[]) => {
   if (!it) {
     const single = (record.ploidy ?? 2) === 1 || !!record.hemizygous;
+    if (record.CN_H1 == null && record.CN_H2 == null && record.sequences && !(record.missing_h1 && (single || record.missing_h2))) {   // no motif: lengths
+      const bp = (missing: boolean | undefined, seq: string) => (missing || !seq ? '–' : `${(seq.length - 1).toLocaleString('en-US')} bp`);
+      return [
+        { label: 'Reference', value: bp(false, record.ref_allele), title: 'Length of the reference allele' },
+        { label: single ? 'Allele' : 'Allele 1', value: bp(record.missing_h1, record.alt_allele1), title: 'Length of the allele' },
+        ...(single ? [] : [{ label: 'Allele 2', value: bp(record.missing_h2, record.alt_allele2), title: 'Length of the allele' }]),
+      ];
+    }
+    const cnTitle = record.copies_found_here ? 'Copies counted by ProleTRact in the allele' : 'Copy number in the VCF';
     return [
-      { label: 'Reference', value: record.ref_CN || record.motif_ids_ref?.length || '–', title: 'Copy number of the reference allele' },
-      { label: single ? 'Allele' : 'Allele 1', value: record.CN_H1 ?? '–', title: 'Copy number in the VCF' },
-      ...(single ? [] : [{ label: 'Allele 2', value: record.CN_H2 ?? '–', title: 'Copy number in the VCF' }]),
+      { label: 'Reference', value: record.ref_CN || record.motif_ids_ref?.length || '–', title: record.reference_found_here ? 'Copies in the reference, counted by ProleTRact: the VCF does not have them' : 'Copy number of the reference allele' },
+      { label: single ? 'Allele' : 'Allele 1', value: record.CN_H1 ?? '–', range: copyRange(record, 0), title: cnTitle },
+      ...(single ? [] : [{ label: 'Allele 2', value: record.CN_H2 ?? '–', range: copyRange(record, 1), title: cnTitle }]),
     ];
   }
   const r = it.ranges;
@@ -334,7 +343,7 @@ const headlineSizes = (record: TRRecord, it: Interpretation | null, labels: stri
   const motif = otherMotif ? ` ${it.alleles.find(a => a.disease_motif)?.disease_motif || it.pathogenic_motifs[0] || ''}` : '';
   return [
     ...it.alleles.map((a, i) => ({
-      label: `${labels[i] || `Allele ${i + 1}`}${motif}`, value: a.units ?? '–', category: a.category,
+      label: `${labels[i] || `Allele ${i + 1}`}${motif}`, value: a.units ?? '–', range: a.units_range && a.units_range[0] !== a.units_range[1] ? `${a.units_range[0]}–${a.units_range[1]}` : null, category: a.category,
       title: a.variant_unit ? 'Pathogenic (frameshift) units' : `Units of ${a.disease_motif || 'the disease motif'}, interruptions included`,
     })),
     ...(threshold ? [{ label: `Pathogenic${motif}`, value: threshold, title: 'Published pathogenic range, in the same units' }] : []),
