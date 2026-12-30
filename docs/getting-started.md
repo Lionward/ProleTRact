@@ -244,7 +244,7 @@ tabix -p vcf my_sample.vcf.gz
 
 It also reads the VCF files of [TRGT](https://github.com/PacificBiosciences/trgt) (1.0 or newer), as TRGT writes them: no sorting or index is needed. Keep the `.spanning.bam` file next to the VCF to see the reads.
 
-VCF files of LongTR, STRdust, ATaRVa, STRkit, TREAT, vamos, Straglr, inquiSTR (`call --vcf`), HipSTR, ExpansionHunter and GangSTR open the same way. Not every tool writes the bases of the alleles: the locus page says what is missing, and the [README](../README.md#input-requirements) has a table.
+VCF files of LongTR, STRdust, ATaRVa, STRkit, TREAT, vamos, Straglr, inquiSTR (`call --vcf`), HipSTR, ExpansionHunter and GangSTR open the same way. For ExpansionHunter, keep `<prefix>_realigned.bam` next to `<prefix>.vcf` to see the reads. Not every tool writes the bases of the alleles: the locus page says what is missing, and the [README](../README.md#input-requirements) has a table.
 
 | Data | What to choose |
 |---|---|

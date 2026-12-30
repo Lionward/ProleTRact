@@ -29,6 +29,7 @@ try:
     from . import qc as qcmod
     from . import somatic as somaticmod
     from . import callers
+    from . import pileup
     from .callers import open_vcf
 except ImportError:  # running as a plain script (python main.py)
     from interpret import classify_units, interpret_genotype, SUB_BANDS, CATEGORY_ORDER, run_length
@@ -42,6 +43,7 @@ except ImportError:  # running as a plain script (python main.py)
     import qc as qcmod
     import somatic as somaticmod
     import callers
+    import pileup
     from callers import open_vcf
 
 try:
@@ -1151,11 +1153,13 @@ def get_somatic_status(vcf_path: str, somatic_path: Optional[str] = None, molecu
         command = re.sub(r"\s+", " ", qcmod._command(v.header) or "") or None
         version = tt_version(v.header)
         label = callers.caller_label(v.header)
-        trgt = isinstance(v, callers.TrgtFile)
+        name = (callers.caller(v.header) or {}).get("name")
+    reads = (callers.spanning_bam(vcf_path) if name == "TRGT" else pileup.realigned_bam(vcf_path) if name == "ExpansionHunter"
+             else files["molecules"])
     return {"files": files, "run": somaticmod.run_mode(command), "tt_version": version,
             "has_somatic": files["somatic"] is not None, "has_molecules": files["molecules"] is not None,
             "has_error_model": files["error_model"] is not None, "caller": label,
-            "has_reads": (callers.spanning_bam(vcf_path) if trgt else files["molecules"]) is not None}
+            "has_reads": reads is not None}
 
 
 @app.get("/api/vcf/somatic/summary")
@@ -1211,6 +1215,15 @@ def get_region_reads(vcf_path: str, region: str, molecules_path: Optional[str] =
                 return {"available": True, **callers.trgt_reads(bam, rec, max(1, min(per_group, 1000)))}
             except Exception as e:
                 raise HTTPException(status_code=500, detail=f"Could not read the reads of TRGT: {e}")
+        if (callers.caller(v.header) or {}).get("name") == "ExpansionHunter":
+            bam = pileup.realigned_bam(vcf_path)
+            if not bam:
+                return {"available": False, "has_sequences": False, "motifs": [], "groups": []}
+            try:
+                return {"available": True, "has_sequences": True, "motifs": rec.motifs, "groups": [],
+                        "pileup": pileup.expansionhunter_reads(bam, rec)}
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"Could not read the reads of ExpansionHunter: {e}")
         chrom, start0, end = tr_interval(rec)
         region_id = rec.id or f"{chrom}:{start0}-{end}"
         alleles = list(rec.samples[0].alleles or ()) if len(rec.samples) else []

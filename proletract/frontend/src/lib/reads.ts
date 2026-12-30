@@ -1,6 +1,7 @@
 import { Track, buildTrack } from '../components/TrackView';
 import { Interpretation } from './interpretation';
 import { TRRecord } from './trRecord';
+import { PileupData } from './pileup';
 
 /** One read of GET /api/vcf/reads */
 export interface Read {
@@ -32,7 +33,14 @@ export interface ReadGroup {
   within_one_motif: number | null;
 }
 
-export interface ReadData { available: boolean; has_sequences: boolean; motifs: string[]; groups: ReadGroup[] }
+export interface ReadData {
+  available: boolean;
+  has_sequences: boolean;
+  motifs: string[];
+  groups: ReadGroup[];
+  /** Short reads of ExpansionHunter, lined up along the alleles */
+  pileup?: PileupData;
+}
 
 export type SortKey = 'length' | 'strand' | 'haplotype' | 'methylation';
 

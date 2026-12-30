@@ -32,7 +32,7 @@ const InstructionsPage: React.FC = () => (
       <dl>
         <div><dt>Overview</dt><dd>Every pathogenic catalog locus, worst first. The map shows how far each allele is from its pathogenic threshold. “Report” opens a one-page summary to print.</dd></div>
         <div><dt>Locus</dt><dd>The reference and the alleles of one repeat, the interpretation with the published ranges, the place of each allele in gnomAD, and methylation if the VCF has it.</dd></div>
-        <div><dt>Locus, Reads</dt><dd>Every read below the allele it supports, so you can judge a call yourself. Needs a TandemTwister run (v0.8.1 or later) with <code>-rs true</code>, or the <code>.spanning.bam</code> file of TRGT next to the VCF.</dd></div>
+        <div><dt>Locus, Reads</dt><dd>Every read below the allele it supports, so you can judge a call yourself. Needs a TandemTwister run (v0.8.1 or later) with <code>-rs true</code>, or the <code>.spanning.bam</code> file of TRGT or the <code>_realigned.bam</code> file of ExpansionHunter next to the VCF.</dd></div>
         <div><dt>Locus, Population</dt><dd>Where the alleles stand among those of the population folder, and who carries something similar.</dd></div>
         <div><dt>Sample QC</dt><dd>Whether the run can be trusted: call rate, read support, sex check, and the largest changes against the reference.</dd></div>
         <div><dt>Somatic</dt><dd>Shown when the output of <code>tandemtwister somatic</code> lies next to the VCF: repeats with another length in some of the cells.</dd></div>

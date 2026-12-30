@@ -42,5 +42,6 @@ export const recordTracks = (record: TRRecord, interpretation?: Interpretation |
     }, state, hap === 1 ? record.alt_allele1 : record.alt_allele2, record.spans[hap] || '',
     hap === 1 ? record.motif_ids_h1 : record.motif_ids_h2, motifs, hasAnchor));
   });
+  if (record.sequences === 'counts') out.forEach(t => { t.plain = true; });
   return out;
 };

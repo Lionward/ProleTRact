@@ -7,6 +7,7 @@ import { ReadData, ReadGroup, SortKey, groupLabel, readTracks } from '../lib/rea
 import { startsWithAnchor } from '../lib/recordTracks';
 import { changedRuns, mergedFrom } from '../lib/modelChanges';
 import TrackView, { Track } from './TrackView';
+import ReadPileup from './ReadPileup';
 
 interface Props {
   record: TRRecord;
@@ -49,6 +50,19 @@ const ReadView: React.FC<Props> = ({ record, region, vcfPath, interpretation, ac
   if (!active) return null;
   if (error) return <div className="error-message">The reads could not be loaded: {error}</div>;
   if (!data) return <div className="loading-message">Loading the reads…</div>;
+  if (data.pileup) {
+    return data.pileup.panels.length
+      ? <ReadPileup data={data.pileup} caller="ExpansionHunter" name={[interpretation?.gene, region, 'reads'].filter(Boolean).join(' ')} />
+      : <div className="no-data-message">No read touches the repeat at this locus.</div>;
+  }
+  if (!data.has_sequences && record.caller?.startsWith('ExpansionHunter')) {
+    return (
+      <section className="card read-help">
+        <h3 className="card-title">See the reads behind each allele</h3>
+        <p>ExpansionHunter writes them to <code>&lt;prefix&gt;_realigned.bam</code>, next to <code>&lt;prefix&gt;.vcf</code>. Keep both files together, with the same prefix.</p>
+      </section>
+    );
+  }
   if (!data.has_sequences && record.caller?.startsWith('TRGT')) {
     return (
       <section className="card read-help">
@@ -62,7 +76,7 @@ const ReadView: React.FC<Props> = ({ record, region, vcfPath, interpretation, ac
     return (
       <section className="card read-help">
         <h3 className="card-title">No reads for this file</h3>
-        <p>The read view works with files of TandemTwister and TRGT. {record.caller.split(' ')[0]} writes no reads that ProleTRact can show.</p>
+        <p>The read view works with files of TandemTwister, TRGT and ExpansionHunter. {record.caller.split(' ')[0]} writes no reads that ProleTRact can show.</p>
       </section>
     );
   }

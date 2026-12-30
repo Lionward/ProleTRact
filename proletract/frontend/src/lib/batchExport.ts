@@ -2,6 +2,7 @@ import axios from 'axios';
 import { API_BASE } from './api';
 import { Interpretation, VERDICT_LABEL } from './interpretation';
 import { motifColorMap } from './motifColors';
+import { pileupFigure } from './pileup';
 import { Read, ReadData, readTracks } from './reads';
 import { recordTracks, startsWithAnchor } from './recordTracks';
 import { SIZES, measure, toPng } from './saveFigure';
@@ -110,6 +111,9 @@ export const runBatch = async (
       ...data, colors: motifColorMap(data.motifs), title, legend: true, dark: false, transparent: false,
       widthMm: o.size.widthMm, textPt: o.size.textPt, measure,
     });
+    await store(name, drawn);
+  };
+  const store = async (name: string, drawn: { svg: string; width: number; height: number }) => {
     if (o.format === 'svg') add(`${name}.svg`, drawn.svg);
     else add(`${name}.png`, new Uint8Array(await (await toPng(drawn)).blob.arrayBuffer()));
   };
@@ -155,7 +159,12 @@ export const runBatch = async (
             const reads: ReadData = (await axios.get(`${API_BASE}/api/vcf/reads`, { params: { vcf_path: sample.path, region: locus.region, per_group: 60 }, signal })).data;
             const total = reads.groups.reduce((n: number, g: { reads: Read[] }) => n + g.reads.length, 0);
             if (!reads.has_sequences) problems.push(`${where}: no file with the reads next to the VCF`);
-            else if (!total) problems.push(`${where}: no read reaches into the repeat`);
+            else if (reads.pileup?.panels.length) {
+              await store(`reads/${folder}${stem(locus)}`, pileupFigure(reads.pileup, {
+                title: many ? `${sample.name}, ${title}` : title, colour: motifColorMap([reads.pileup.unit])[0], range: null, legend: true,
+                dark: false, transparent: false, widthMm: o.size.widthMm, textPt: o.size.textPt,
+              }));
+            } else if (!total) problems.push(`${where}: no read reaches into the repeat`);
             else await figure(`reads/${folder}${stem(locus)}`, many ? `${sample.name}, ${title}` : title, { ...base, tracks: readTracks(reads, record, interpretation, base.hasAnchor, 'length').tracks, compact: true });
           } catch (e: any) {
             if (signal.aborted) throw e;

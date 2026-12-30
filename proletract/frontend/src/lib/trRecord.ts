@@ -65,7 +65,7 @@ export const repeatInterval = (r: TRRecord): { chr: string; start: number; end: 
 export const missingInVcf = (r: TRRecord): string | null => {
   const caller = r.caller || 'This caller';
   if (r.sequences === 'length') return `${caller} writes only the length of each allele, not its bases. So there is no disease category.`;
-  if (r.sequences === 'counts') return `${caller} writes only copy numbers. The bases shown are its motif repeated: interruptions and other motifs are not visible.`;
+  if (r.sequences === 'counts') return `${caller} writes only copy numbers. Each block is one counted copy: interruptions and other motifs are not visible.`;
   if (r.sequences === 'motifs') return `${caller} writes only the order of the motifs. The bases shown are put together from them: single changed bases are not visible, and lengths are whole motif copies.`;
   if (r.motifs_found_here) return `${caller} names no motif for this locus. ProleTRact found ${r.motifs.length ? 'the motif and its copies' : 'none'} in the sequence.`;
   if (r.copies_found_here) return `${caller} writes the bases of each allele, not where its motif copies are. ProleTRact found the copies.`;

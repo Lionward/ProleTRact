@@ -20,7 +20,7 @@ export const CALLERS: CallerInfo[] = [
   { name: 'Straglr', url: 'https://github.com/BirolLab/straglr', reads: 'long', gives: 'Lengths' },
   { name: 'inquiSTR', url: 'https://github.com/wdecoster/inquiSTR', reads: 'long', gives: 'Lengths' },
   { name: 'HipSTR', url: 'https://github.com/tfwillems/HipSTR', reads: 'short', gives: 'Bases' },
-  { name: 'ExpansionHunter', url: 'https://github.com/Illumina/ExpansionHunter', reads: 'short', gives: 'Copy numbers with a range' },
+  { name: 'ExpansionHunter', url: 'https://github.com/Illumina/ExpansionHunter', reads: 'short', gives: 'Copy numbers with a range, and the reads' },
   { name: 'GangSTR', url: 'https://github.com/gymreklab/GangSTR', reads: 'short', gives: 'Copy numbers with a range' },
 ];
 

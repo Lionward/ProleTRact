@@ -1,0 +1,8 @@
+.rp-canvas { display: block; width: 100%; }
+.rp-panel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; position: sticky; left: 0; padding: 0.7rem 0 0.25rem; }
+.rp-panel-head strong { font-size: var(--fs-md); font-weight: 600; }
+.rp-panel-head span { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rp-legend-flank { background: var(--rp-flank); }
+.rp-legend-other { background: var(--text-primary); }
+.rp-notes { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--text-secondary); max-width: 90ch; }
+.rp-notes li { margin: 0.2rem 0; }

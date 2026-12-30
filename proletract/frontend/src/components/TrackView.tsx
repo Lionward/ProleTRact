@@ -28,6 +28,8 @@ export interface Track {
   readsOfLocus?: boolean;
   methylation?: AlleleMethylation | null;
   interp?: AlleleInterpretation | null;
+  /** The caller only counted the copies: no bases are drawn */
+  plain?: boolean;
   /** One of many reads: a thin row */
   thin?: boolean;
   /** Side on which a read ends inside the repeat, so the allele goes on there */
@@ -207,10 +209,11 @@ const TrackView: React.FC<Props> = ({
       // The width of the whole run decides, so scrolling does not switch between the two.
       const countFont = '600 11px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
       ctx.font = countFont;
-      const collapsed = letters || compact ? [] : t.runs.filter(r => {
+      const collapsed = (letters && !t.plain) || compact ? [] : t.runs.filter(r => {
         if (r.end < firstBase || r.start > lastBase) return false;
         const name = motifs[r.motifId] || '';
-        if (name.length <= 12 && name.length * pxPerBp > name.length * 6.7 + 6) return false;
+        if (t.plain && name.length * pxPerBp >= String(r.copies).length * 6.7 + 5) return false;
+        if (!t.plain && name.length <= 12 && name.length * pxPerBp > name.length * 6.7 + 6) return false;
         return (r.end - r.start + 1) * pxPerBp >= ctx.measureText(`×${r.copies}`).width + 14;
       });
       let next = 0;
@@ -230,7 +233,7 @@ const TrackView: React.FC<Props> = ({
           // Taller and in the text colour: visible in any palette, never a clinical colour
           ctx.fillStyle = ink; text = paper; y -= overhang; h += 2 * overhang;
         } else if (p.type === 'anchor') {
-          if (t.sequence[p.start] === ' ') continue;
+          if (t.plain || t.sequence[p.start] === ' ') continue;
           ctx.fillStyle = 'transparent'; text = muted;
         } else if (p.type === 'unknown') {
           ctx.fillStyle = muted; ctx.globalAlpha = 0.35;
@@ -243,7 +246,14 @@ const TrackView: React.FC<Props> = ({
         if (w > 8 && ctx.roundRect) ctx.roundRect(x, y, bw, h, t.thin ? 2 : 3); else ctx.rect(x, y, bw, h);
         ctx.fill();
         ctx.globalAlpha = 1;
-        if (letters && p.type !== 'unknown') {
+        if (t.plain && p.type === 'motif') {
+          // the number of the copy, never bases that nobody has seen
+          const label = String(p.copy);
+          if (compact || w < label.length * 6.7 + 5) continue;
+          ctx.fillStyle = text;
+          ctx.font = countFont;
+          ctx.fillText(label, x + (w - gap) / 2, rowH / 2 + 0.5);
+        } else if (letters && p.type !== 'unknown') {
           ctx.fillStyle = text;
           ctx.font = `${p.type === 'interruption' ? 600 : 500} ${letterSize}px ${mono}`;
           for (let b = Math.max(p.start, firstBase); b <= Math.min(p.end, lastBase); b++) {
@@ -351,6 +361,7 @@ const TrackView: React.FC<Props> = ({
     const seq = t.sequence.slice(p.start, p.end + 1);
     const text = seq.length > 40 ? `${seq.slice(0, 40)}…` : seq;
     const where = from === to ? `base ${from}` : `bases ${from.toLocaleString('en-US')}–${to.toLocaleString('en-US')}`;
+    if (t.plain && p.type === 'motif') return <><strong>{t.label}</strong> · {shortMotif(motifs[p.motifId ?? 0])} copy {p.copy} of {t.copies} · the caller counts the copies, it does not write their bases</>;
     if (p.type === 'anchor' && !text.trim()) return <><strong>{t.label}</strong> · the read ends inside the repeat</>;
     if (p.type === 'unknown') return <><strong>{t.label}</strong> · {t.length.toLocaleString('en-US')} bp, the bases are not in the VCF</>;
     if (p.type === 'anchor' && text === 'N') return <><strong>{t.label}</strong> · the base before the repeat, not in the VCF</>;

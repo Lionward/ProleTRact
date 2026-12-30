@@ -7,7 +7,11 @@ import { notify } from '../lib/notify';
 import './FigureExport.css';
 
 interface Props {
-  data: Pick<FigureOptions, 'tracks' | 'motifs' | 'colors' | 'hasAnchor' | 'compact' | 'guide' | 'highlighted'>;
+  data?: Pick<FigureOptions, 'tracks' | 'motifs' | 'colors' | 'hasAnchor' | 'compact' | 'guide' | 'highlighted'>;
+  /** Draws another figure than allele tracks */
+  render?: (o: Pick<FigureOptions, 'range' | 'title' | 'legend' | 'dark' | 'transparent' | 'widthMm' | 'textPt'>) => { svg: string; width: number; height: number };
+  /** End of the file name */
+  suffix?: string;
   /** Bases on screen when zoomed in */
   view: [number, number] | null;
   /** Locus, for the title and the file name */
@@ -16,7 +20,7 @@ interface Props {
 }
 
 /** Allele tracks as a figure for a paper or a slide, with a preview. */
-const FigureExport: React.FC<Props> = ({ data, view, name, onClose }) => {
+const FigureExport: React.FC<Props> = ({ data, render, suffix = 'alleles', view, name, onClose }) => {
   const [size, setSize] = useState(SIZES[1]);
   const [dark, setDark] = useState(false);
   const [transparent, setTransparent] = useState(false);
@@ -31,14 +35,15 @@ const FigureExport: React.FC<Props> = ({ data, view, name, onClose }) => {
     return () => window.removeEventListener('keydown', escape);
   }, [onClose]);
 
-  const figure = useMemo(() => trackFigure({
-    ...data, dark, transparent, legend, title: title.trim(), range: zoomed ? view : null,
-    widthMm: size.widthMm, textPt: size.textPt, measure,
-  }), [data, dark, transparent, legend, title, zoomed, view, size]);
+  const figure = useMemo(() => {
+    const options = { dark, transparent, legend, title: title.trim(), range: zoomed ? view : null, widthMm: size.widthMm, textPt: size.textPt };
+    if (render) return render(options);
+    return data ? trackFigure({ ...data, ...options, measure }) : { svg: '', width: 1, height: 1 };
+  }, [data, render, dark, transparent, legend, title, zoomed, view, size]);
   const preview = useMemo(() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(figure.svg)}`, [figure]);
 
   const heightMm = figure.height / PX_PER_MM;
-  const filename = `${(name || 'alleles').replace(/[^\w.-]+/g, '_')}_alleles`;
+  const filename = `${(name || 'alleles').replace(/[^\w.-]+/g, '_')}_${suffix}`;
   const savePng = async () => {
     setBusy(true);
     try {
@@ -70,7 +75,7 @@ const FigureExport: React.FC<Props> = ({ data, view, name, onClose }) => {
           <label className="figure-title">Title<input value={title} onChange={e => setTitle(e.target.value)} placeholder="No title" /></label>
           <div><span>Size</span><div className="figure-choices" role="group" aria-label="Size">{SIZES.map(s => choice(s.label, s.id === size.id, () => setSize(s)))}</div></div>
           <div><span>Colours</span><div className="figure-choices" role="group" aria-label="Colours">{choice('Light', !dark, () => setDark(false))}{choice('Dark', dark, () => setDark(true))}</div></div>
-          {view && <div><span>Show</span><div className="figure-choices" role="group" aria-label="Part to show">{choice('Current zoom', zoomed, () => setZoomed(true))}{choice('Whole alleles', !zoomed, () => setZoomed(false))}</div></div>}
+          {view && <div><span>Show</span><div className="figure-choices" role="group" aria-label="Part to show">{choice('Current zoom', zoomed, () => setZoomed(true))}{choice(render ? 'Whole reads' : 'Whole alleles', !zoomed, () => setZoomed(false))}</div></div>}
           <label className="figure-check"><input type="checkbox" checked={legend} onChange={e => setLegend(e.target.checked)} /> Legend</label>
           <label className="figure-check"><input type="checkbox" checked={transparent} onChange={e => setTransparent(e.target.checked)} /> Transparent background</label>
         </div>

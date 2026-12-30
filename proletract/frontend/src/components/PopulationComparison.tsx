@@ -586,6 +586,7 @@ const PopulationComparison: React.FC<PopulationComparisonProps> = ({ record, reg
           motifIdsList={structData.motifIdsList}
           motifs={record.motifs}
           hasAnchor={hasAnchor}
+          plain={Object.values(populationRecords).some(r => (r as { sequences?: string }).sequences === 'counts')}
           alleleInterp={alleleInterp}
           pathogenicMin={pathogenicMin}
           diseaseMotif={diseaseMotif}

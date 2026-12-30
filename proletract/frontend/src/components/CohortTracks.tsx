@@ -12,6 +12,8 @@ interface Props {
   motifIdsList: string[][];
   motifs: string[];
   hasAnchor: boolean;
+  /** The caller only counted the copies: no bases are drawn */
+  plain?: boolean;
   alleleInterp?: Map<string, AlleleInterpretation>;
   pathogenicMin?: number;
   diseaseMotif?: string;
@@ -28,7 +30,7 @@ const defaultLabel = (name: string) => name.replace(/[_.-](?:h|hap|haplotype_?)(
 
 /** Allele structures of a cohort: one thin row per allele, all on the same scale. */
 const CohortTracks: React.FC<Props> = ({
-  sequences, spanList, motifIdsList, motifs, hasAnchor, alleleInterp, pathogenicMin, diseaseMotif,
+  sequences, spanList, motifIdsList, motifs, hasAnchor, plain = false, alleleInterp, pathogenicMin, diseaseMotif,
   isHighlighted, labelOf = defaultLabel, onRowClick, controls, footer, resetKey, figureName,
 }) => {
   const tracks = useMemo<Track[]>(() => {
@@ -39,12 +41,13 @@ const CohortTracks: React.FC<Props> = ({
     const empty = repeatLength(sq.sequence, motifIdsList[i] || [], hasAnchor) === 0;
     // the same sequence is always drawn with the same motifs as the reference row
     const from = ref >= 0 && sq.sequence === sequences[ref].sequence ? ref : i;
-    return buildTrack({ key: sq.name, label: reference ? 'Reference' : labelOf(sq.name), reference, cn: null, interp },
+    const track = buildTrack({ key: sq.name, label: reference ? 'Reference' : labelOf(sq.name), reference, cn: null, interp },
       empty ? 'deleted' : 'present', sq.sequence, spanList[from] || '', motifIdsList[from] || [], motifs, hasAnchor);
+    return plain ? { ...track, plain } : track;
     });
   // labelOf is a pure formatter
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sequences, spanList, motifIdsList, motifs, hasAnchor, alleleInterp]);
+  }, [sequences, spanList, motifIdsList, motifs, hasAnchor, plain, alleleInterp]);
 
   // A length threshold only means something where the repeat is made of the disease motif (not at RFC1)
   const guide = useMemo(() => {

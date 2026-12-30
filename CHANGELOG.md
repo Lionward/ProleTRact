@@ -2,6 +2,16 @@
 
 All notable changes to ProleTRact are documented in this file.
 
+## [2.3.1] - 2026-12-30
+
+Release notes: [release-notes/v2.3.1.md](release-notes/v2.3.1.md)
+
+### Added
+- **Read view for ExpansionHunter**: the reads of `<prefix>_realigned.bam`, lined up along each allele with the sequence beside the repeat. Reads that fit both alleles, and reads with more copies than the longest allele, have their own groups. Bases that differ from the motif are marked, also where most reads show them. The view can be saved as a figure and is part of the batch export. `GET /api/vcf/reads` returns it as `pileup`.
+
+### Changed
+- The alleles of ExpansionHunter and GangSTR are drawn as numbered copies without bases, because the files have none. Before, the motif was repeated as if it were the sequence of the sample.
+
 ## [2.3.0] - 2026-12-30
 
 Release notes: [release-notes/v2.3.0.md](release-notes/v2.3.0.md)

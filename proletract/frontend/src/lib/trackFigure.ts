@@ -18,6 +18,8 @@ export interface FigureTrack {
   readsOfLocus?: boolean;
   interp?: AlleleInterpretation | null;
   thin?: boolean;
+  /** The caller only counted the copies: no bases are drawn */
+  plain?: boolean;
   open?: 'left' | 'right';
   /** Drawn in place of a repeat */
   message?: string;
@@ -155,7 +157,7 @@ export const trackFigure = (o: FigureOptions): { svg: string; width: number; hei
     const barH = f * (t.thin ? 0.5 : o.compact ? 1.05 : 1.75);
     const overhang = f * (t.thin ? 0.05 : o.compact ? 0.12 : 0.28);
     // letters in a thin row would be too small to read
-    const letters = !t.thin && ppb >= f * 0.55;
+    const letters = !t.thin && !t.plain && ppb >= f * 0.55;
     const y0 = below;
     below += rowH;
     const mid = y0 + rowH / 2;
@@ -179,7 +181,7 @@ export const trackFigure = (o: FigureOptions): { svg: string; width: number; hei
     const radius = Math.min(f * 0.25, 3);
     const named = (motifId: number) => {
       const name = o.motifs[motifId] || '';
-      return !o.compact && !letters && name.length > 0 && name.length <= 12 && name.length * ppb > measure(name, small, true, false) + f * 0.4;
+      return !o.compact && !letters && !t.plain && name.length > 0 && name.length <= 12 && name.length * ppb > measure(name, small, true, false) + f * 0.4;
     };
     // A run whose copies cannot be named is one block with its copy count; one
     // whose copies would be thinner than a hairline is a plain block.
@@ -201,7 +203,7 @@ export const trackFigure = (o: FigureOptions): { svg: string; width: number; hei
         rect(x, yb - overhang, Math.max(w - gap, 0.8), barH + 2 * overhang, c.ink, w > 6 ? radius : 0);
         ink = c.paper;
       } else if (p.type === 'anchor') {
-        if (t.sequence[p.start] === ' ') continue;
+        if (t.plain || t.sequence[p.start] === ' ') continue;
         ink = c.muted;
       } else if (p.type === 'unknown') {
         rect(x, yb, Math.max(w - gap, 0.4), barH, c.line, w > 6 ? radius : 0);

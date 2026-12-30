@@ -550,6 +550,7 @@ const CohortAnalysis: React.FC<CohortAnalysisProps> = ({ mode, region, publicVcf
           motifIdsList={structData.motifIdsList}
           motifs={plotMotifs}
           hasAnchor={hasAnchor}
+          plain={Object.values(populationRecords).some(r => (r as { sequences?: string }).sequences === 'counts')}
           alleleInterp={alleleInterp}
           pathogenicMin={pathogenicMin}
           diseaseMotif={diseaseMotif}
